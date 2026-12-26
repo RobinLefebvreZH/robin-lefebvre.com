@@ -48,35 +48,38 @@
   .loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--quiet);font-size:11px;pointer-events:none}
   .info{min-height:44px;margin:12px 0 10px;color:var(--mid);max-width:720px}
   .info b{font-weight:500;color:var(--ink)}
-  .chips{display:flex;flex-wrap:wrap;gap:4px}
-  .chips button{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);padding:2px 7px 2px 6px;font-size:10px;color:var(--mid);min-width:40px}
-  .chips button i{width:7px;height:7px;border-radius:50%;display:inline-block}
-  .chips button[aria-pressed="true"]{border-color:var(--ink);color:var(--ink)}
-  .chips button.off{opacity:.3}
-  .note{color:var(--quiet);font-size:11px;margin-top:14px;max-width:720px}
 
-  /* computer */
-  .pc{border:1px solid var(--line);padding:20px 20px 18px}
-  .k{font-size:9px;text-transform:uppercase;letter-spacing:.2em;color:var(--quiet);margin-bottom:8px}
-  .says{font-size:15px;line-height:1.45;margin-bottom:18px}
-  fieldset{border:0;margin-bottom:16px}
-  legend{font-size:9px;text-transform:uppercase;letter-spacing:.2em;color:var(--quiet);margin-bottom:8px}
-  .opt{display:flex;gap:8px;align-items:baseline;padding:4px 0;color:var(--mid);cursor:pointer}
-  .opt input{accent-color:#111;transform:translateY(1px)}
-  .opt:hover{color:var(--ink)}
-  .btn{display:block;width:100%;border:1px solid var(--ink);padding:8px 10px;text-align:center;font-size:11px;letter-spacing:.08em;margin-bottom:20px}
-  .btn:hover{background:#111;color:#fff}
-  .btn:disabled{border-color:var(--line);color:var(--quiet);background:none;cursor:not-allowed}
-  .keys{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
-  .key{position:relative;overflow:hidden;border:1px solid var(--line);padding:9px 6px;font-size:11px;text-align:center;user-select:none;-webkit-user-select:none;touch-action:none}
-  .key small{display:block;color:var(--quiet);font-size:9px;letter-spacing:.1em}
-  .key:hover{border-color:#bdbdbd}
-  .key.down{border-color:var(--ink)}
-  .key .fill{position:absolute;left:0;bottom:0;height:3px;width:0;background:#1eaa5a}
-  .explain{min-height:88px;color:var(--ink);font-size:12px;line-height:1.55}
-  .explain.warn{color:#b3261e}
-  .reg{color:var(--mid);font-size:11px;margin-top:8px;min-height:18px}
-  .sim{color:var(--quiet);font-size:10px;margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+  /* computer, drawn like the device: its 8 x 8 font and its colours (firmware/display.py) */
+  @font-face{font-family:AegisPixel;src:url(data:font/woff;base64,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) format("woff");font-display:block}
+  .pc{--ink:rgb(12,14,18);--panel:rgb(34,38,46);--dim:rgb(150,158,170);--green:rgb(30,170,90);--red:rgb(215,50,50);--amber:rgb(255,180,40);
+      background:var(--ink);color:#fff;font:8px/13px AegisPixel,ui-monospace,monospace;letter-spacing:0;padding:16px 16px 14px;
+      -webkit-font-smoothing:none;font-smooth:never}
+  .pc .says{font-size:16px;line-height:20px;background:var(--panel);margin:-16px -16px 16px;padding:14px 16px}
+  .pc fieldset{border:0;margin-bottom:14px}
+  .pc legend,.pc .k{font-size:8px;text-transform:uppercase;color:var(--dim);margin-bottom:8px;letter-spacing:0}
+  .pc .opt{display:flex;gap:8px;align-items:center;padding:4px 6px;margin-bottom:2px;color:#fff;cursor:pointer;background:var(--panel)}
+  .pc .opt input{position:absolute;opacity:0;width:1px;height:1px}
+  .pc .opt::before{content:"";width:6px;height:6px;border:1px solid var(--dim);flex:none}
+  .pc .opt:has(input:checked){background:#fff;color:var(--ink)}
+  .pc .opt:has(input:checked)::before{background:var(--ink);border-color:var(--ink)}
+  .pc .opt:has(input:focus-visible){outline:1px solid var(--amber);outline-offset:1px}
+  .pc .opt:hover{color:var(--amber)}
+  .pc .opt:has(input:checked):hover{color:var(--ink)}
+  .pc .btn{display:block;width:100%;background:#fff;color:var(--ink);border:0;padding:9px 10px;text-align:center;font:inherit;margin-bottom:18px}
+  .pc .btn:hover{background:var(--amber);color:var(--ink)}
+  .pc .btn:disabled{background:var(--panel);color:var(--dim);cursor:not-allowed}
+  .pc .keys{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:14px}
+  .pc .key{position:relative;overflow:hidden;background:var(--panel);border:1px solid var(--panel);padding:9px 2px 8px;font:inherit;font-size:16px;line-height:18px;text-align:center;user-select:none;-webkit-user-select:none;touch-action:none}
+  .pc #kr{color:var(--red)} .pc #ka{color:var(--green)}
+  .pc .key small{display:block;color:var(--dim);font-size:8px;line-height:12px;margin-top:3px}
+  .pc .key:hover{border-color:var(--dim)}
+  .pc .key.down{border-color:#fff}
+  .pc .key .fill{position:absolute;left:0;bottom:0;height:3px;width:0;background:var(--green)}
+  .pc :focus-visible{outline:1px solid var(--amber);outline-offset:2px}
+  .pc .explain{min-height:78px;color:#fff}
+  .pc .explain.warn{color:var(--red)}
+  .pc .reg{color:var(--dim);margin-top:6px;min-height:13px}
+  .pc .sim{color:var(--dim);margin-top:12px;border-top:1px solid var(--panel);padding-top:10px}
 
   /* results */
   .stats{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
@@ -84,10 +87,12 @@
   .stat b{display:block;font-size:20px;font-weight:400;letter-spacing:.02em;margin-bottom:6px}
   .stat span{color:var(--mid);font-size:11px;line-height:1.5;display:block}
   .pilot-note{color:var(--quiet);font-size:11px;margin-top:14px;max-width:720px}
-  .links{display:flex;flex-wrap:wrap;gap:10px 28px}
-  .links a{color:var(--mid)}
+  .links{display:flex;gap:18px;align-items:center}
+  .links a{color:var(--quiet);display:inline-flex}
   .links a:hover{color:var(--ink)}
-  .links a span{color:var(--quiet);margin-left:4px}
+  .links svg{width:19px;height:19px}
+  .sale{margin-top:28px;max-width:640px;color:var(--mid)}
+  .sale a{color:var(--ink)}
   .foot{margin-top:64px;color:var(--quiet);font-size:11px}
 
   @media (max-width:900px){
@@ -120,29 +125,18 @@
           <button type="button" id="v3" aria-pressed="true">3D</button>
           <button type="button" id="v2" aria-pressed="false">2D</button>
         </div>
-        <div class="seg" role="group" aria-label="Show wires" id="filters">
-          <button type="button" data-f="all" aria-pressed="true">all</button>
-          <button type="button" data-f="screen" aria-pressed="false">screen</button>
-          <button type="button" data-f="touch" aria-pressed="false">touch</button>
-          <button type="button" data-f="buttons" aria-pressed="false">buttons</button>
-          <button type="button" data-f="esp32" aria-pressed="false">ESP32</button>
-        </div>
-        <button type="button" class="plain" id="reset">reset view</button>
       </div>
       <div class="stage" id="stage">
-        <canvas id="gl" aria-label="3D model of AEGIS: Pico 2, screen board, ESP32 and two keys, joined by 21 wires. The same wires are listed below." role="img"></canvas>
+        <canvas id="gl" aria-label="3D model of AEGIS: Pico 2, screen board, ESP32 and two keys, joined by 21 wires. " role="img"></canvas>
         <div class="sch" id="sch"></div>
         <p class="hint" id="hint">Drag to rotate, scroll or pinch to zoom.</p>
         <p class="loading" id="loading">Loading the 3D model</p>
       </div>
-      <p class="info" id="info" aria-live="polite">Hover or tap a wire, or pick a number below, to see where it goes and what it does.</p>
-      <div class="chips" id="chips" role="group" aria-label="Wires"></div>
-      <p class="note">The ESP32 is wired but not used: the firmware never addresses it, and AEGIS works without it. The touch layer is wired too, but nothing is approved by touch. The screen's SDO pin stays empty.</p>
+      <p class="info" id="info" aria-live="polite">Hover or tap a wire to see where it goes and what it does.</p>
     </div>
 
     <aside class="pc" aria-label="Simulated computer">
-      <p class="k">This computer says</p>
-      <p class="says">Send 250 shares to Holder B</p>
+      <p class="says">Send 250 shares<br>to Holder B</p>
       <fieldset id="scen">
         <legend>How the computer behaves</legend>
         <label class="opt"><input type="radio" name="s" value="honest" checked> 1 Honest computer</label>
@@ -173,11 +167,13 @@
   </div>
   <p class="pilot-note">The two approved attacks show the main limit: the device displayed the changed transfer, and it was approved all the same. AEGIS makes the truth visible; it cannot make anyone read it.</p>
 
+  <p class="sale">In a few weeks, some prototypes will be for sale, from me and from STRAN, for anyone curious to try one. <a href="/#contact">Write to me</a> if you want to be told first.</p>
+
   <h2>Read more</h2>
   <div class="links">
-    <a href="/papers/the-holders-own-screen.pdf" target="_blank" rel="noopener">The Holder's Own Screen<span>working paper, pdf</span></a>
-    <a href="https://github.com/RobinLefebvreZH/Aegis" target="_blank" rel="noopener">Code<span>GitHub</span></a>
-    <a href="https://sepolia.etherscan.io/address/0x3B30B9608Ee39299F448EBfbbE948361b8712c07" target="_blank" rel="noopener">Register contract<span>Sepolia Etherscan</span></a>
+    <a href="/papers/the-holders-own-screen.pdf" target="_blank" rel="noopener" aria-label="Working paper, PDF" title="pdf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M14 2.5H6.5a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V8z"/><path d="M14 2.5V8h5.5"/><path d="M8.5 13.5h7M8.5 17h5"/></svg></a>
+    <a href="https://github.com/RobinLefebvreZH/Aegis" target="_blank" rel="noopener" aria-label="Code on GitHub" title="github"><svg viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><path d="M12 .5C5.37.5 0 5.87 0 12.5c0 5.3 3.44 9.8 8.21 11.39.6.11.82-.26.82-.58 0-.29-.01-1.04-.02-2.05-3.34.73-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.09-.75.08-.73.08-.73 1.2.09 1.84 1.24 1.84 1.24 1.07 1.83 2.81 1.3 3.5.99.11-.78.42-1.3.76-1.6-2.66-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.13-.3-.54-1.52.11-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6.01 0c2.29-1.55 3.3-1.23 3.3-1.23.65 1.66.24 2.88.12 3.18.77.84 1.23 1.91 1.23 3.22 0 4.61-2.81 5.63-5.49 5.92.43.37.81 1.1.81 2.22 0 1.61-.01 2.9-.01 3.29 0 .32.22.7.83.58C20.57 22.29 24 17.79 24 12.5 24 5.87 18.63.5 12 .5z"/></svg></a>
+    <a href="https://sepolia.etherscan.io/address/0x3B30B9608Ee39299F448EBfbbE948361b8712c07" target="_blank" rel="noopener" aria-label="Register contract on Sepolia Etherscan" title="register contract"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><rect x="2.5" y="2.5" width="8" height="8" rx="1.5"/><rect x="13.5" y="13.5" width="8" height="8" rx="1.5"/><path d="M10.5 6.5h4a3 3 0 0 1 3 3v4"/></svg></a>
   </div>
 
   <p class="foot">Research prototype. Not audited. Synthetic data and test network only.</p>
@@ -464,40 +460,16 @@ for (const [id, which] of [['#ka','approve'], ['#kr','reject']]){
 
 /* ------------------------------------------------------------------ selection, filter, chips */
 
-let filter = 'all', hover = null, locked = null;
+const filter = 'all'; let hover = null, locked = null;
 const inFilter = w => filter === 'all' || w.group === filter;
-const chips = $('#chips');
-for (const w of W){
-  const b = document.createElement('button');
-  b.type = 'button'; b.dataset.id = w.id; b.setAttribute('aria-pressed', 'false');
-  b.setAttribute('aria-label', `Wire ${w.id}: ${PART[w.part]} ${w.pin} to Pico ${PICO[w.pico]}`);
-  b.innerHTML = `<i style="background:${w.color}"></i>${w.id}`;
-  b.addEventListener('mouseenter', () => setHover(w.id));
-  b.addEventListener('mouseleave', () => setHover(null));
-  b.addEventListener('focus', () => setHover(w.id));
-  b.addEventListener('blur', () => setHover(null));
-  b.addEventListener('click', () => setLocked(locked === w.id ? null : w.id));
-  chips.appendChild(b);
-}
 function active(){ const id = hover ?? locked; return id && inFilter(WIRE[id]) ? id : null; }
 function refresh(){
   const id = active();
-  $('#info').innerHTML = id ? describe(WIRE[id]) : 'Hover or tap a wire, or pick a number below, to see where it goes and what it does.';
-  chips.querySelectorAll('button').forEach(b => {
-    const w = WIRE[+b.dataset.id];
-    b.setAttribute('aria-pressed', String(locked === w.id));
-    b.classList.toggle('off', !inFilter(w));
-  });
+  $('#info').innerHTML = id ? describe(WIRE[id]) : 'Hover or tap a wire to see where it goes and what it does.';
   views().forEach(v => v.highlight(id, filter));
 }
 function setHover(id){ hover = id; refresh(); }
 function setLocked(id){ locked = id; refresh(); }
-$('#filters').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return;
-  filter = b.dataset.f;
-  $('#filters').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
-  refresh();
-});
 
 /* ------------------------------------------------------------------ 2D schematic */
 
@@ -708,7 +680,7 @@ async function build3D(canvas){
   pins(40, Array.from({length:40}, (_, i) => picoPin(i + 1)), 9.5, pico);
 
   // ---- Screen board: 50 x 86 mm portrait, header (pin 1 VCC at -X) at the near edge, 240 x 320 display.
-  const scr = new T.Group(); scr.position.set(-84, 41.6, 2); scr.rotation.x = 1.25; scene.add(scr);   // standing, leaning back like a phone on a stand
+  const scr = new T.Group(); scr.position.set(-84, 41.6, 2); scr.rotation.x = 1.25; scene.add(scr);   // standing on its lower edge, leaning back
   const scrPin = i => [-16.51 + (i - 1) * 2.54, 40.5];
   const sb = board(50, 1.6, 86, 0xb81b1b, x => {
     x.fillStyle = '#c8201f'; x.fillRect(0, 0, 50, 86);
@@ -774,8 +746,7 @@ async function build3D(canvas){
     sp.scale.set(size * c.width / c.height, size, 1); sp.position.set(x, y, z); scene.add(sp);
   }
   label('Pico 2', -4, 3, 21); label('Screen 2.8 in, 240 x 320', -84, 92, -14); label('ESP32 (wired, not used)', 66, 3, -54);
-  // a light stand behind the screen and the desk
-  const stand = box(26, 2, 44, mat(0xdedede), -84, 21, -27, scene); stand.rotation.x = -0.95;
+  // the desk
   const deskTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const q = c.getContext('2d');
     const g = q.createRadialGradient(128, 128, 20, 128, 128, 128); g.addColorStop(0, '#f3f3f3'); g.addColorStop(.6, '#f6f6f6'); g.addColorStop(1, '#ffffff');
     q.fillStyle = g; q.fillRect(0, 0, 256, 256); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; })();
@@ -959,7 +930,6 @@ function setView(v){
 }
 v2b.addEventListener('click', () => setView('2d'));
 v3b.addEventListener('click', () => setView('3d'));
-$('#reset').addEventListener('click', () => (current === '3d' ? view3 : view2)?.reset());
 
 screenHome();
 view2 = build2D($('#sch')); view2.screen();
