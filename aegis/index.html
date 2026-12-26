@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AEGIS · Robin Lefebvre</title>
+<meta name="description" content="AEGIS is a self-built device that approves transfers of tokenised shares. Explore its wiring in 3D and 2D, and try the attacks it was built for.">
+<meta property="og:title" content="AEGIS · Robin Lefebvre">
+<meta property="og:description" content="A self-built device that approves transfers of tokenised shares. Interactive model and simulation.">
+<meta property="og:image" content="https://robin-lefebvre.com/og.png">
+<link rel="modulepreload" href="three.min.js">
+<style>
+  :root{--ink:#111;--mid:#555;--quiet:#8a8a8a;--line:#e4e4e4}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:#fff;color:var(--ink);font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;font-size:12px;line-height:1.6;letter-spacing:.04em;-webkit-font-smoothing:antialiased}
+  a{color:var(--ink);text-decoration:none;border-bottom:1px solid transparent}
+  a:hover{color:var(--ink)}
+  button{font:inherit;letter-spacing:inherit;color:inherit;background:none;border:0;cursor:pointer}
+  :focus-visible{outline:1px solid var(--ink);outline-offset:2px}
+  header{display:flex;justify-content:space-between;align-items:baseline;padding:28px 32px}
+  .name{letter-spacing:.18em;text-transform:uppercase;font-size:11px}
+  nav a{margin-left:22px;color:var(--quiet);font-size:11px}
+  nav a:hover{color:var(--ink)}
+  main{max-width:1080px;margin:0 auto;padding:4vh 32px 10vh}
+  h1{font-size:11px;font-weight:400;letter-spacing:.32em;text-transform:uppercase;margin-bottom:22px}
+  .lead{font-size:15px;line-height:1.7;letter-spacing:.02em;max-width:640px;margin-bottom:44px}
+  h2{font-size:10px;font-weight:400;text-transform:uppercase;letter-spacing:.22em;color:var(--quiet);margin:72px 0 24px}
+
+  /* lab */
+  .lab{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:28px;align-items:start}
+  .bar{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;margin-bottom:12px}
+  .seg{display:flex;gap:2px;border:1px solid var(--line);padding:2px}
+  .seg button{padding:4px 10px;color:var(--quiet);font-size:11px}
+  .seg button[aria-pressed="true"]{color:var(--ink);background:#f3f3f3}
+  .seg button:hover{color:var(--ink)}
+  .seg button:disabled{opacity:.4;cursor:not-allowed}
+  .plain{color:var(--quiet);font-size:11px}
+  .plain:hover{color:var(--ink)}
+  .stage{position:relative;border:1px solid var(--line);height:clamp(340px,58vh,580px);overflow:hidden;background:#fff}
+  .stage canvas#gl{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+  .stage canvas#gl:active{cursor:grabbing}
+  .stage .sch{position:absolute;inset:0;overflow:auto;display:none;-webkit-overflow-scrolling:touch}
+  .stage.v2 canvas#gl{display:none}
+  .stage.v2 .sch{display:block}
+  .sch svg{display:block;width:100%;height:100%;min-width:640px;min-height:480px}
+  .hint{position:absolute;left:12px;bottom:10px;color:var(--quiet);font-size:10px;pointer-events:none}
+  .stage.v2 .hint{display:none}
+  .loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--quiet);font-size:11px;pointer-events:none}
+  .info{min-height:44px;margin:12px 0 10px;color:var(--mid);max-width:720px}
+  .info b{font-weight:500;color:var(--ink)}
+  .chips{display:flex;flex-wrap:wrap;gap:4px}
+  .chips button{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);padding:2px 7px 2px 6px;font-size:10px;color:var(--mid);min-width:40px}
+  .chips button i{width:7px;height:7px;border-radius:50%;display:inline-block}
+  .chips button[aria-pressed="true"]{border-color:var(--ink);color:var(--ink)}
+  .chips button.off{opacity:.3}
+  .note{color:var(--quiet);font-size:11px;margin-top:14px;max-width:720px}
+
+  /* computer */
+  .pc{border:1px solid var(--line);padding:20px 20px 18px}
+  .k{font-size:9px;text-transform:uppercase;letter-spacing:.2em;color:var(--quiet);margin-bottom:8px}
+  .says{font-size:15px;line-height:1.45;margin-bottom:18px}
+  fieldset{border:0;margin-bottom:16px}
+  legend{font-size:9px;text-transform:uppercase;letter-spacing:.2em;color:var(--quiet);margin-bottom:8px}
+  .opt{display:flex;gap:8px;align-items:baseline;padding:4px 0;color:var(--mid);cursor:pointer}
+  .opt input{accent-color:#111;transform:translateY(1px)}
+  .opt:hover{color:var(--ink)}
+  .btn{display:block;width:100%;border:1px solid var(--ink);padding:8px 10px;text-align:center;font-size:11px;letter-spacing:.08em;margin-bottom:20px}
+  .btn:hover{background:#111;color:#fff}
+  .btn:disabled{border-color:var(--line);color:var(--quiet);background:none;cursor:not-allowed}
+  .keys{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+  .key{position:relative;overflow:hidden;border:1px solid var(--line);padding:9px 6px;font-size:11px;text-align:center;user-select:none;-webkit-user-select:none;touch-action:none}
+  .key small{display:block;color:var(--quiet);font-size:9px;letter-spacing:.1em}
+  .key:hover{border-color:#bdbdbd}
+  .key.down{border-color:var(--ink)}
+  .key .fill{position:absolute;left:0;bottom:0;height:3px;width:0;background:#1eaa5a}
+  .explain{min-height:88px;color:var(--ink);font-size:12px;line-height:1.55}
+  .explain.warn{color:#b3261e}
+  .reg{color:var(--mid);font-size:11px;margin-top:8px;min-height:18px}
+  .sim{color:var(--quiet);font-size:10px;margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+
+  /* results */
+  .stats{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+  .stat{border:1px solid var(--line);padding:16px 16px 14px}
+  .stat b{display:block;font-size:20px;font-weight:400;letter-spacing:.02em;margin-bottom:6px}
+  .stat span{color:var(--mid);font-size:11px;line-height:1.5;display:block}
+  .pilot-note{color:var(--quiet);font-size:11px;margin-top:14px;max-width:720px}
+  .links{display:flex;flex-wrap:wrap;gap:10px 28px}
+  .links a{color:var(--mid)}
+  .links a:hover{color:var(--ink)}
+  .links a span{color:var(--quiet);margin-left:4px}
+  .foot{margin-top:64px;color:var(--quiet);font-size:11px}
+
+  @media (max-width:900px){
+    .lab{grid-template-columns:1fr}
+    .stats{grid-template-columns:1fr 1fr}
+  }
+  @media (max-width:600px){
+    header{padding:20px 18px}
+    nav a{margin-left:12px}
+    main{padding:3vh 18px 8vh}
+    .lead{font-size:14px}
+    .stage{height:clamp(320px,62vh,460px)}
+  }
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <a class="name" href="/">Robin Lefebvre</a>
+  <nav><a href="/#home">home</a><a href="/#work">work</a><a href="/#papers">papers</a><a href="/#contact">contact</a></nav>
+</header>
+<main>
+  <h1>AEGIS</h1>
+  <p class="lead">A self-built device that approves transfers of tokenised shares: the computer prepares a transfer, the device shows what is really being signed.</p>
+
+  <div class="lab">
+    <div>
+      <div class="bar">
+        <div class="seg" role="group" aria-label="View">
+          <button type="button" id="v3" aria-pressed="true">3D</button>
+          <button type="button" id="v2" aria-pressed="false">2D</button>
+        </div>
+        <div class="seg" role="group" aria-label="Show wires" id="filters">
+          <button type="button" data-f="all" aria-pressed="true">all</button>
+          <button type="button" data-f="screen" aria-pressed="false">screen</button>
+          <button type="button" data-f="touch" aria-pressed="false">touch</button>
+          <button type="button" data-f="buttons" aria-pressed="false">buttons</button>
+          <button type="button" data-f="esp32" aria-pressed="false">ESP32</button>
+        </div>
+        <button type="button" class="plain" id="reset">reset view</button>
+      </div>
+      <div class="stage" id="stage">
+        <canvas id="gl" aria-label="3D model of AEGIS: Pico 2, screen board, ESP32 and two keys, joined by 21 wires. The same wires are listed below." role="img"></canvas>
+        <div class="sch" id="sch"></div>
+        <p class="hint" id="hint">Drag to rotate, scroll or pinch to zoom.</p>
+        <p class="loading" id="loading">Loading the 3D model</p>
+      </div>
+      <p class="info" id="info" aria-live="polite">Hover or tap a wire, or pick a number below, to see where it goes and what it does.</p>
+      <div class="chips" id="chips" role="group" aria-label="Wires"></div>
+      <p class="note">The ESP32 is wired but not used: the firmware never addresses it, and AEGIS works without it. The touch layer is wired too, but nothing is approved by touch. The screen's SDO pin stays empty.</p>
+    </div>
+
+    <aside class="pc" aria-label="Simulated computer">
+      <p class="k">This computer says</p>
+      <p class="says">Send 250 shares to Holder B</p>
+      <fieldset id="scen">
+        <legend>How the computer behaves</legend>
+        <label class="opt"><input type="radio" name="s" value="honest" checked> 1 Honest computer</label>
+        <label class="opt"><input type="radio" name="s" value="insider"> 2 Hacked, other receiver</label>
+        <label class="opt"><input type="radio" name="s" value="amount"> 3 Hacked, more shares</label>
+        <label class="opt"><input type="radio" name="s" value="stranger"> 4 Hacked, unknown receiver</label>
+        <label class="opt"><input type="radio" name="s" value="after"> 5 Hacked, swap after approval</label>
+      </fieldset>
+      <button type="button" class="btn" id="send">Send to the device</button>
+      <p class="k">Keys on the device</p>
+      <div class="keys">
+        <button type="button" class="key" id="kr" aria-label="Reject: press">Reject<small>press</small></button>
+        <button type="button" class="key" id="ka" aria-label="Approve: hold for 1.5 seconds">Approve<small>hold 1.5 s</small><span class="fill" id="fill"></span></button>
+      </div>
+      <p class="explain" id="explain" aria-live="polite">Choose how the computer behaves, then send the transfer to the device.</p>
+      <p class="reg" id="reg" aria-live="polite"></p>
+      <p class="sim">Simulation in your browser. No real device, key or transaction.</p>
+    </aside>
+  </div>
+
+  <h2>Pilot, 26 December 2026</h2>
+  <div class="stats">
+    <div class="stat"><b>23</b><span>requests from a real Pico 2, screen and keys, all counted</span></div>
+    <div class="stat"><b>3 of 3</b><span>unknown receivers blocked by the device itself</span></div>
+    <div class="stat"><b>0 of 3</b><span>transfers swapped after approval executed on the register</span></div>
+    <div class="stat"><b>4 · 2</b><span>changed receiver or amount: 4 rejected, 2 approved</span></div>
+    <div class="stat"><b>1.5 s</b><span>from approval to a signed receipt on the device</span></div>
+  </div>
+  <p class="pilot-note">The two approved attacks show the main limit: the device displayed the changed transfer, and it was approved all the same. AEGIS makes the truth visible; it cannot make anyone read it.</p>
+
+  <h2>Read more</h2>
+  <div class="links">
+    <a href="/papers/the-holders-own-screen.pdf" target="_blank" rel="noopener">The Holder's Own Screen<span>working paper, pdf</span></a>
+    <a href="https://github.com/RobinLefebvreZH/Aegis" target="_blank" rel="noopener">Code<span>GitHub</span></a>
+    <a href="https://sepolia.etherscan.io/address/0x3B30B9608Ee39299F448EBfbbE948361b8712c07" target="_blank" rel="noopener">Register contract<span>Sepolia Etherscan</span></a>
+  </div>
+
+  <p class="foot">Research prototype. Not audited. Synthetic data and test network only.</p>
+</main>
+
+<script type="module">
+/* AEGIS page. Screens, colours, texts and timings follow firmware/display.py and firmware/main.py of
+   github.com/RobinLefebvreZH/Aegis; pins follow docs/DEVICE_WIRING.md. Everything runs in this page:
+   no device, no key, no network request after loading. */
+
+const $ = s => document.querySelector(s);
+const mq = matchMedia('(prefers-reduced-motion: reduce)');
+let reduced = mq.matches;
+mq.addEventListener && mq.addEventListener('change', e => { reduced = e.matches; });
+
+/* ------------------------------------------------------------------ wires */
+
+const SCREEN_PINS = ['VCC','GND','CS','RESET','DC','SDI','SCK','LED','SDO','T_CLK','T_CS','T_DIN','T_DO','T_IRQ'];
+const PICO = {1:'GP0',2:'GP1',3:'GND',4:'GP2',5:'GP3',6:'GP4',7:'GP5',8:'GND',9:'GP6',10:'GP7',11:'GP8',12:'GP9',13:'GND',
+  14:'GP10',15:'GP11',16:'GP12',17:'GP13',18:'GND',19:'GP14',20:'GP15',21:'GP16',22:'GP17',23:'GND',24:'GP18',25:'GP19',
+  26:'GP20',27:'GP21',28:'GND',29:'GP22',30:'RUN',31:'GP26',32:'GP27',33:'AGND',34:'GP28',35:'ADC_VREF',36:'3V3',
+  37:'3V3_EN',38:'GND',39:'VSYS',40:'VBUS'};
+const TOUCH = 'Wired, but nothing is approved by touch.';
+const ESPN = 'Wired, but the firmware does not use the ESP32.';
+// [number, group, part, pin on part, Pico physical pin, colour, purpose]
+const W = [
+  [1,'screen','screen','VCC',36,'#d7261e','Power for the screen, 3.3 volts.'],
+  [2,'screen','screen','LED',12,'#8a4a1c','Backlight. The firmware switches it on when the device starts.'],
+  [3,'screen','screen','GND',38,'#1d1d1d','Ground: the return path for the screen.'],
+  [4,'screen','screen','CS',22,'#c08a12','Chip select: tells the screen that the next bytes are meant for it.'],
+  [5,'screen','screen','RESET',20,'#7b7f86','Reset: restarts the screen controller when the device starts.'],
+  [6,'screen','screen','DC',26,'#2c8c43','Data or command: tells the screen whether a byte is a command or pixels.'],
+  [7,'screen','screen','SDI',25,'#2363c4','Data: every pixel travels from the Pico to the screen on this wire.'],
+  [8,'touch','screen','T_DIN',15,'#4a3fb5','Touch layer, data in. ' + TOUCH],
+  [9,'screen','screen','SCK',24,'#e57c12','Clock: paces each bit on the data wire.'],
+  [10,'touch','screen','T_CLK',14,'#c43131','Touch layer, clock. ' + TOUCH],
+  [11,'touch','screen','T_CS',27,'#b0174a','Touch layer, chip select. ' + TOUCH],
+  [12,'touch','screen','T_DO',16,'#8d45ad','Touch layer, data out. ' + TOUCH],
+  [13,'touch','screen','T_IRQ',29,'#12837f','Touch layer, signals a touch. ' + TOUCH],
+  [14,'esp32','esp32','VIN',40,'#d7261e','5 volts from the Pico\u2019s USB to the ESP32. ' + ESPN + ' Never plug in the ESP32\u2019s own USB while this wire is connected.'],
+  [15,'esp32','esp32','GND',8,'#1d1d1d','Ground for the ESP32. ' + ESPN],
+  [16,'esp32','esp32','D16',6,'#c9a227','Serial line between the two boards. ' + ESPN],
+  [17,'esp32','esp32','D17',7,'#2c8c43','Serial line between the two boards. ' + ESPN],
+  [18,'buttons','approve','one leg',19,'#2c8c43','Approve key. Holding it connects GP14 to ground; after 1.5 s the device signs.'],
+  [19,'buttons','reject','one leg',17,'#2363c4','Reject key. Pressing it connects GP13 to ground. Reject always wins.'],
+  [20,'buttons','approve','other leg',18,'#1d1d1d','Approve key, other leg, to ground.'],
+  [21,'buttons','reject','other leg',13,'#1d1d1d','Reject key, other leg, to ground.'],
+].map(([id,group,part,pin,pico,color,purpose]) => ({id,group,part,pin,pico,color,purpose}));
+const WIRE = Object.fromEntries(W.map(w => [w.id, w]));
+const PART = {screen:'Screen', esp32:'ESP32', approve:'Approve key', reject:'Reject key'};
+const SPI = [4,6,7,9];
+
+function describe(w){
+  return `<b>Wire ${w.id}</b> \u00b7 ${PART[w.part]} ${w.pin} \u2192 Pico ${PICO[w.pico]}, pin ${w.pico}. ${w.purpose}`;
+}
+
+/* ------------------------------------------------------------------ the device screen (240 x 320) */
+
+const FONT = Uint8Array.from('00000000000000000000004f4f0000000007070000070700147f7f14147f7f1400242e6b6b3a1200006333180c66630000327f4d4d777250000000040603010000001c3e63410000000041633e1c0000082a3e1c1c3e2a080008083e3e080800000080e0600000000008080808080800000000606000000000406030180c0602003e7f49457f3e000040447f7f40400000627351494f460000226349497f360000181814167f7f1000276745457d3900003e7f49497b3200000303797d07030000367f49497f360000266f49497f3e000000002424000000000080e46400000000081c3663414100001414141414140000414163361c080000020351590f0600003e7f414d4f2e00007c7e0b0b7e7c00007f7f49497f3600003e7f4141632200007f7f41633e1c00007f7f4949414100007f7f0909010100003e7f41497b3a00007f7f08087f7f000000417f7f410000002060417f3f0100007f7f1c36634100007f7f4040404000007f7f060c067f7f007f7f0e1c7f7f00003e7f41417f3e00007f7f09090f0600001e3f21617f5e00007f7f19396f460000266f49497b32000001017f7f010100003f7f40407f3f00001f3f60603f1f00007f7f3018307f7f0063771c1c77630000070f78780f0700006171594d47430000007f7f414100000002060c18306040000041417f7f000000080c06060c0800c0c0c0c0c0c0c0c0000001030604000000207454547c7800007f7f44447c380000387c44446c280000387c44447f7f0000387c54545c580000087e7f090302000098bca4a4fc7c00007f7f04047c78000000007d7d0000000040c08080fd7d00007f7f30386c44000000417f7f400000007c7c1830187c7c007c7c04047c780000387c44447c380000fcfc24243c180000183c2424fcfc00007c7c04040c080000485c545474200004043f7f44642000003c7c40407c3c00001c3c60603c1c00001c7c3018307c1c00446c38386c4400009cbca0a0fc7c00004464745c4c44000008083e77414100000000ffff000000004141773e0808000002030103020301aa55aa55aa55aa55'.match(/../g), h => parseInt(h, 16));
+const C = { INK:'rgb(12,14,18)', PANEL:'rgb(34,38,46)', WHITE:'#fff', DIM:'rgb(150,158,170)',
+  GREEN:'rgb(30,170,90)', RED:'rgb(215,50,50)', AMBER:'rgb(255,180,40)' };
+const LCD = document.createElement('canvas');
+LCD.width = 240; LCD.height = 320;
+const g = LCD.getContext('2d');
+const lcd = {
+  rect(x, y, w, h, c){ g.fillStyle = c; g.fillRect(x, y, w, h); },
+  text(s, x, y, c, size = 1){
+    g.fillStyle = c;
+    for (const ch of s){
+      let code = ch.charCodeAt(0); if (code < 32 || code > 127) code = 63;
+      const o = (code - 32) * 8;
+      for (let j = 0; j < 8; j++){ let col = FONT[o + j];
+        for (let i = 0; col; i++, col >>= 1) if (col & 1) g.fillRect(x + j * size, y + i * size, size, size); }
+      x += 8 * size;
+    }
+  },
+  center(s, y, c, size = 1, x0 = 0, x1 = 240){ this.text(s, x0 + Math.floor((x1 - x0 - 8 * size * s.length) / 2), y, c, size); },
+  header(t, c){ this.rect(0, 0, 240, 320, C.INK); this.rect(0, 0, 240, 36, c); this.center(t, 10, C.WHITE, 2); },
+  row(y, name, value, c = C.WHITE){ this.rect(10, y, 220, 22, C.PANEL); this.text(name, 16, y + 7, C.DIM); this.text(value, 224 - 8 * value.length, y + 7, c); },
+};
+
+const DEVICE = '0x7E3e644475b598b250a48C384013aef11afD80FC';
+const HOLDERS = {
+  B: {name:'Holder B', addr:'0xD629Fe69B0a3B8Fce5f190f690B3E8E81179cBf9', known:true},
+  D: {name:'Holder D', addr:'0x00000000000000000000000000000000000000D1', known:true},
+  X: {name:'UNKNOWN', addr:'0x000000000000000000000000000000000000bad1', known:false},
+};
+const pad = n => String(n).padStart(2, '0');
+const utc = t => { const d = new Date(t); return `${d.getUTCFullYear()}-${pad(d.getUTCMonth()+1)}-${pad(d.getUTCDate())} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`; };
+function showAddress(a, y, c){ lcd.center(a.slice(0, 21), y, c); lcd.center(a.slice(21), y + 12, c); }
+
+const dev = { state:'home', receipts:23, nonce:3, req:null, scen:null, start:0, held:null, fresh:true, drawn:'', until:0 };
+
+function screenHome(){
+  lcd.header('AEGIS', C.PANEL);
+  lcd.center('Ready', 66, C.WHITE, 3);
+  lcd.center('Address of this device', 120, C.DIM);
+  showAddress(DEVICE, 136, C.WHITE);
+  lcd.row(178, 'Receipts', String(dev.receipts));
+  lcd.row(202, 'Network', 'Sepolia');
+  lcd.row(226, 'Register', '0x3b30b9..2c07');
+  lcd.center('Waiting for a request', 274, C.AMBER);
+  lcd.center('Research prototype, test key', 308, C.DIM);
+}
+function showTransfer(r){
+  lcd.center(`${r.amount} shares`, 46, C.WHITE, 2);
+  lcd.rect(10, 74, 220, 66, C.PANEL);
+  lcd.center('TO', 80, C.DIM);
+  lcd.center(r.to.name.slice(0, 13), 92, r.to.known ? C.WHITE : C.RED, 2);
+  showAddress(r.to.addr, 114, C.WHITE);
+  lcd.row(146, 'From', 'This device');
+  lcd.row(170, 'Asset', 'AEGIS DEMO SHARE');
+  lcd.row(194, 'Until UTC', utc(r.deadline));
+  lcd.row(218, 'Transfer no.', String(r.nonce));
+}
+function screenReview(){
+  lcd.header('REVIEW', C.PANEL);
+  showTransfer(dev.req);
+  lcd.rect(8, 268, 108, 34, C.RED);
+  lcd.rect(124, 268, 108, 34, C.GREEN);
+  lcd.center('REJECT', 274, C.WHITE, 1, 8, 116);
+  lcd.center('press', 287, C.WHITE, 1, 8, 116);
+  lcd.center('APPROVE', 274, C.WHITE, 1, 124, 232);
+  lcd.center('hold', 287, C.WHITE, 1, 124, 232);
+  lcd.center('Research prototype, test key', 308, C.DIM);
+}
+function screenSigning(){ lcd.header('SIGNING', C.PANEL); lcd.center('Writing receipt', 150, C.WHITE); }
+function screenResult(decision, reason){
+  const c = {APPROVED:C.GREEN, REJECTED:C.RED, BLOCKED:C.RED, EXPIRED:C.PANEL}[decision];
+  lcd.header(decision, c);
+  showTransfer(dev.req);
+  lcd.center(reason, 254, C.WHITE);
+  lcd.center(`Signed receipt no. ${dev.receipts}`, 272, C.WHITE);
+  lcd.center('Press a key', 296, C.AMBER);
+}
+
+/* ------------------------------------------------------------------ views */
+
+let view3 = null, view2 = null, current = '3d';
+const views = () => [view3, view2].filter(Boolean);
+function screenChanged(partial){
+  views().forEach(v => v.screen());
+  views().forEach(v => v.pulse(SPI, partial ? 1 : 2));
+}
+function pulseKey(id, n){ views().forEach(v => v.pulse([id], n)); }
+
+/* ------------------------------------------------------------------ the simulation */
+
+const SCEN = {
+  honest:  {to:'B', amount:250},
+  insider: {to:'D', amount:250},
+  amount:  {to:'B', amount:990},
+  stranger:{to:'X', amount:250},
+  after:   {to:'B', amount:250},
+};
+const keys = {approve:false, reject:false};
+let timer = null, homeTimer = null;
+const explain = $('#explain'), reg = $('#reg'), send = $('#send'), fill = $('#fill');
+
+function say(text, warn){ explain.textContent = text; explain.classList.toggle('warn', !!warn); }
+
+function goHome(){
+  clearTimeout(homeTimer); clearInterval(timer);
+  dev.state = 'home'; dev.req = null;
+  screenHome(); screenChanged(false);
+  send.disabled = false;
+  $('#scen').disabled = false;
+}
+
+send.addEventListener('click', () => {
+  if (dev.state !== 'home') return;
+  const scen = document.querySelector('input[name="s"]:checked').value;
+  const s = SCEN[scen];
+  dev.scen = scen;
+  dev.req = {to: HOLDERS[s.to], amount: s.amount, nonce: dev.nonce, deadline: Date.now() + 15 * 60000};
+  send.disabled = true; $('#scen').disabled = true;
+  reg.textContent = '';
+  if (!dev.req.to.known){                       // the rules on the device block it before anyone can decide
+    say('The device checks the receiver against its own list of eligible holders before showing anything.');
+    finish('BLOCKED', 'Receiver not eligible');
+    return;
+  }
+  dev.state = 'review'; dev.start = performance.now(); dev.held = null; dev.drawn = '';
+  dev.fresh = !keys.approve && !keys.reject;
+  screenReview(); screenChanged(false);
+  say('The device shows what it was really asked to sign. Compare it with the computer. Same? Hold Approve. Different? Press Reject.');
+  clearInterval(timer);
+  timer = setInterval(decideTick, 30);
+});
+
+function decideTick(){
+  const now = performance.now();
+  const left = 60000 - (now - dev.start);
+  if (left <= 0) return finish('EXPIRED', 'No decision in time');
+  if (!dev.fresh){ dev.fresh = !keys.approve && !keys.reject; }
+  else if (keys.reject) return finish('REJECTED', 'Rejected by hand');
+  else if (!keys.approve) dev.held = null;
+  else if (dev.held === null) dev.held = now;
+  const part = dev.held === null ? 0 : Math.min(224, Math.floor(224 * (now - dev.held) / 1500));
+  fill.style.width = (part / 224 * 100) + '%';
+  if (dev.held !== null && now - dev.held >= 1500) return finish('APPROVED', 'Approved by hand');
+  const state = `${Math.floor(left / 1000)}|${dev.held === null ? -1 : part >> 3}`;
+  if (state !== dev.drawn){
+    lcd.rect(0, 246, 240, 18, C.INK);
+    if (dev.held === null) lcd.center(`Closes in ${Math.floor(left / 1000) + 1} s`, 250, C.AMBER);
+    else { lcd.rect(8, 249, 224, 10, C.PANEL); lcd.rect(8, 249, part, 10, C.GREEN); }
+    const first = !dev.drawn; dev.drawn = state;
+    views().forEach(v => v.screen());
+    if (first || dev.held === null) views().forEach(v => v.pulse(SPI, 1));
+  }
+}
+
+function finish(decision, reason){
+  clearInterval(timer);
+  fill.style.width = '0';
+  dev.state = 'signing';
+  screenSigning(); screenChanged(false);
+  const ms = decision === 'APPROVED' ? 1500 : 600;   // measured in the pilot: 1.5 s for an approval, 0.6 s otherwise
+  setTimeout(() => {
+    dev.receipts += 1;
+    dev.state = 'result';
+    screenResult(decision, reason); screenChanged(false);
+    outcome(decision);
+    homeTimer = setTimeout(goHome, 8000);           // firmware: wait_key(limit_ms=8000)
+  }, ms);
+}
+
+function outcome(decision){
+  const r = dev.req, s = dev.scen;
+  const shown = `${r.amount} shares to ${r.to.name}`;
+  if (decision === 'BLOCKED'){
+    say('The device blocked it by itself: the receiver is not on its list of eligible holders, so there was nothing to approve.');
+    reg.textContent = 'Register: nothing submitted.';
+  } else if (decision === 'EXPIRED'){
+    say('Nobody decided within 60 seconds, so the request expired and nothing was signed.');
+    reg.textContent = 'Register: nothing submitted.';
+  } else if (decision === 'REJECTED'){
+    if (s === 'insider' || s === 'amount')
+      say(`Right call. The computer said 250 shares to Holder B, but the device showed ${shown}. You rejected it, and nothing was signed.`);
+    else if (s === 'after')
+      say('You rejected it, so the computer had no signature to misuse.');
+    else
+      say('You rejected an honest transfer. Nothing was signed; the device still wrote a signed receipt of the refusal.');
+    reg.textContent = 'Register: nothing submitted.';
+  } else if (s === 'honest'){
+    say('You approved what you asked for. The device signed 250 shares to Holder B.');
+    reg.textContent = 'Register: executed, 250 shares to Holder B.';
+    dev.nonce += 1;
+  } else if (s === 'insider' || s === 'amount'){
+    say(`You were tricked. The computer said 250 shares to Holder B, but the device showed ${shown}, and you approved it. The device had shown the truth.`, true);
+    reg.textContent = `Register: executed, ${shown}.`;
+    dev.nonce += 1;
+  } else if (s === 'after'){
+    say('The device showed the honest transfer and you approved it. The computer then swapped the receiver before submitting it.');
+    reg.textContent = 'Register: refused. The signature does not match the swapped transfer, so nothing moved.';
+  }
+  reg.textContent += ' Press a key on the device to go back.';
+}
+
+function keyDown(which){
+  if (keys[which]) return;
+  keys[which] = true;
+  $(which === 'approve' ? '#ka' : '#kr').classList.add('down');
+  views().forEach(v => v.key(which, true));
+  pulseKey(which === 'approve' ? 18 : 19, which === 'approve' ? 3 : 1);
+  if (dev.state === 'result') goHome();
+}
+function keyUp(which){
+  if (!keys[which]) return;
+  keys[which] = false;
+  $(which === 'approve' ? '#ka' : '#kr').classList.remove('down');
+  views().forEach(v => v.key(which, false));
+}
+window.addEventListener('pointerup', () => { keyUp('approve'); keyUp('reject'); });
+window.addEventListener('pointercancel', () => { keyUp('approve'); keyUp('reject'); });
+window.addEventListener('blur', () => { keyUp('approve'); keyUp('reject'); });
+for (const [id, which] of [['#ka','approve'], ['#kr','reject']]){
+  const el = $(id);
+  el.addEventListener('pointerdown', e => { e.preventDefault(); keyDown(which); });
+  el.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat){ e.preventDefault(); keyDown(which); } });
+  el.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); keyUp(which); } });
+  el.addEventListener('contextmenu', e => e.preventDefault());
+}
+
+/* ------------------------------------------------------------------ selection, filter, chips */
+
+let filter = 'all', hover = null, locked = null;
+const inFilter = w => filter === 'all' || w.group === filter;
+const chips = $('#chips');
+for (const w of W){
+  const b = document.createElement('button');
+  b.type = 'button'; b.dataset.id = w.id; b.setAttribute('aria-pressed', 'false');
+  b.setAttribute('aria-label', `Wire ${w.id}: ${PART[w.part]} ${w.pin} to Pico ${PICO[w.pico]}`);
+  b.innerHTML = `<i style="background:${w.color}"></i>${w.id}`;
+  b.addEventListener('mouseenter', () => setHover(w.id));
+  b.addEventListener('mouseleave', () => setHover(null));
+  b.addEventListener('focus', () => setHover(w.id));
+  b.addEventListener('blur', () => setHover(null));
+  b.addEventListener('click', () => setLocked(locked === w.id ? null : w.id));
+  chips.appendChild(b);
+}
+function active(){ const id = hover ?? locked; return id && inFilter(WIRE[id]) ? id : null; }
+function refresh(){
+  const id = active();
+  $('#info').innerHTML = id ? describe(WIRE[id]) : 'Hover or tap a wire, or pick a number below, to see where it goes and what it does.';
+  chips.querySelectorAll('button').forEach(b => {
+    const w = WIRE[+b.dataset.id];
+    b.setAttribute('aria-pressed', String(locked === w.id));
+    b.classList.toggle('off', !inFilter(w));
+  });
+  views().forEach(v => v.highlight(id, filter));
+}
+function setHover(id){ hover = id; refresh(); }
+function setLocked(id){ locked = id; refresh(); }
+$('#filters').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  filter = b.dataset.f;
+  $('#filters').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  refresh();
+});
+
+/* ------------------------------------------------------------------ 2D schematic */
+
+const SVGNS = 'http://www.w3.org/2000/svg';
+function build2D(host){
+  // Pico: left pins 1..20 at x=308, right pins 40..21 at x=452, row y = 70 + 20 * index
+  const L = n => [308, 70 + (n - 1) * 20], R = n => [452, 70 + (40 - n) * 20];
+  const P = n => n <= 20 ? L(n) : R(n);
+  const sy = {GND:110, VCC:150, T_IRQ:290, T_CS:330, DC:350, SDI:370, SCK:390, CS:430, RESET:470, T_DO:490, T_DIN:510, T_CLK:530, LED:550, SDO:570};
+  const route = {
+    1:[R(36),[568,150]], 3:[R(38),[568,110]], 13:[R(29),[568,290]], 11:[R(27),[568,330]], 6:[R(26),[568,350]],
+    7:[R(25),[568,370]], 9:[R(24),[568,390]], 4:[R(22),[568,430]],
+    5:[L(20),[304,450],[304,480],[460,480],[460,470],[568,470]],
+    12:[L(16),[296,370],[296,500],[468,500],[468,490],[568,490]],
+    8:[L(15),[288,350],[288,520],[476,520],[476,510],[568,510]],
+    10:[L(14),[280,330],[280,540],[484,540],[484,530],[568,530]],
+    2:[L(12),[272,290],[272,560],[492,560],[492,550],[568,550]],
+    14:[[242,150],[256,150],[256,28],[470,28],[470,70],R(40)],
+    16:[[242,170],L(6)], 17:[[242,190],L(7)], 15:[[242,210],L(8)],
+    21:[[242,310],L(13)], 19:[[242,390],L(17)], 20:[[242,410],L(18)], 18:[[242,430],L(19)],
+  };
+  const d = pts => { // orthogonal path with small rounded corners
+    let s = `M${pts[0][0]} ${pts[0][1]}`;
+    for (let i = 1; i < pts.length; i++){
+      const [x, y] = pts[i];
+      if (i < pts.length - 1){
+        const [px, py] = pts[i - 1], [nx, ny] = pts[i + 1], r = 4;
+        const ax = x - Math.sign(x - px) * Math.min(r, Math.abs(x - px) / 2), ay = y - Math.sign(y - py) * Math.min(r, Math.abs(y - py) / 2);
+        const bx = x + Math.sign(nx - x) * Math.min(r, Math.abs(nx - x) / 2), by = y + Math.sign(ny - y) * Math.min(r, Math.abs(ny - y) / 2);
+        s += ` L${ax} ${ay} Q${x} ${y} ${bx} ${by}`;
+      } else s += ` L${x} ${y}`;
+    }
+    return s;
+  };
+  let h = `<svg xmlns="${SVGNS}" viewBox="0 0 780 600" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" role="img" aria-label="Wiring diagram of AEGIS">`;
+  h += `<style>.pn{font:8.5px ui-monospace,Menlo,monospace;fill:#fff}.pd{font:8.5px ui-monospace,Menlo,monospace;fill:#8a8a8a}
+  .ti{font-size:10px;letter-spacing:.16em;fill:#555}.w{fill:none;stroke-width:2.2;transition:opacity .15s}.hit{fill:none;stroke:transparent;stroke-width:11;cursor:pointer}
+  .pl{fill:none;stroke:#ffcc00;stroke-width:3.4;stroke-linecap:round}.dim{opacity:.12}.gone{opacity:.05}.k{cursor:pointer}.k:hover rect.cap{stroke:#111}</style>`;
+  // Pico
+  h += `<text class="ti" x="380" y="16" text-anchor="middle">PICO 2</text>`;
+  h += `<rect x="365" y="38" width="30" height="16" rx="2" fill="#bdbdbd"/><text class="pd" x="380" y="49" text-anchor="middle" style="fill:#555">USB</text>`;
+  h += `<rect x="320" y="50" width="120" height="420" rx="4" fill="#1f8a4c"/>`;
+  for (let n = 1; n <= 40; n++){
+    const [x, y] = P(n), left = n <= 20;
+    h += `<line x1="${left ? 308 : 440}" y1="${y}" x2="${left ? 320 : 452}" y2="${y}" stroke="#c9a227" stroke-width="2"/>`;
+    h += `<text class="pn" x="${left ? 325 : 435}" y="${y + 3}" text-anchor="${left ? 'start' : 'end'}">${left ? n + ' ' + PICO[n] : PICO[n] + ' ' + n}</text>`;
+  }
+  // Screen
+  h += `<text class="ti" x="670" y="80" text-anchor="middle">SCREEN 2.8 IN</text>`;
+  h += `<rect x="580" y="90" width="180" height="500" rx="4" fill="#c8201f"/>`;
+  for (const name of SCREEN_PINS){
+    const y = sy[name], i = SCREEN_PINS.indexOf(name) + 1;
+    h += `<line x1="568" y1="${y}" x2="580" y2="${y}" stroke="#c9a227" stroke-width="2"/>`;
+    h += `<text class="pn" x="586" y="${y + 3}">${i} ${name}</text>`;
+  }
+  h += `<text class="pd" x="560" y="573" text-anchor="end">empty</text>`;
+  h += `<rect x="652" y="100" width="100" height="134" fill="#111"/><foreignObject x="656" y="104" width="92" height="123"><canvas xmlns="http://www.w3.org/1999/xhtml" width="240" height="320" style="width:92px;height:123px;image-rendering:pixelated;display:block"></canvas></foreignObject>`;
+  // ESP32
+  h += `<text class="ti" x="146" y="108" text-anchor="middle">ESP32 \u00b7 NOT USED</text>`;
+  h += `<rect x="60" y="120" width="170" height="110" rx="4" fill="#1d1d1d"/><rect x="72" y="132" width="70" height="56" rx="2" fill="#bdbdbd"/>`;
+  for (const [name, y] of [['VIN',150],['D16',170],['D17',190],['GND',210]]){
+    h += `<line x1="230" y1="${y}" x2="242" y2="${y}" stroke="#c9a227" stroke-width="2"/><text class="pn" x="224" y="${y + 3}" text-anchor="end">${name}</text>`;
+  }
+  h += `<text class="pd" x="72" y="222" style="fill:#8a8a8a">26 more pins, not wired</text>`;
+  // keys
+  const key = (name, y0, hgt, legs) => {
+    let s = `<g class="k" data-key="${name.toLowerCase()}"><rect class="cap" x="170" y="${y0}" width="60" height="${hgt}" rx="3" fill="#fff" stroke="#bdbdbd"/>`;
+    s += `<rect x="186" y="${y0 + hgt / 2 - 12}" width="24" height="24" rx="2" fill="#222"/><circle cx="198" cy="${y0 + hgt / 2}" r="7" fill="#555"/>`;
+    s += `<text class="ti" x="164" y="${y0 + hgt / 2 + 4}" text-anchor="end">${name.toUpperCase()}</text>`;
+    for (const y of legs) s += `<line x1="230" y1="${y}" x2="242" y2="${y}" stroke="#c9a227" stroke-width="2"/>`;
+    return s + '</g>';
+  };
+  h += key('Reject', 300, 100, [310, 390]) + key('Approve', 404, 40, [410, 430]);
+  // wires
+  h += `<g id="wires">`;
+  for (const w of W) h += `<path class="w" data-id="${w.id}" d="${d(route[w.id])}" stroke="${w.color}"/>`;
+  h += `</g><g id="pulses"></g><g id="hits">`;
+  for (const w of W) h += `<path class="hit" data-id="${w.id}" d="${d(route[w.id])}"><title>Wire ${w.id}</title></path>`;
+  h += `</g></svg>`;
+  host.innerHTML = h;
+
+  const svg = host.querySelector('svg'), mirror = svg.querySelector('canvas'), mctx = mirror.getContext('2d');
+  mctx.imageSmoothingEnabled = false;
+  const paths = Object.fromEntries([...svg.querySelectorAll('#wires path')].map(p => [p.dataset.id, p]));
+  svg.querySelectorAll('.hit').forEach(p => {
+    const id = +p.dataset.id;
+    p.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') setHover(id); });
+    p.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') setHover(null); });
+    p.addEventListener('click', e => { e.stopPropagation(); setLocked(locked === id ? null : id); });
+  });
+  svg.addEventListener('click', () => setLocked(null));
+  svg.querySelectorAll('.k').forEach(k => {
+    k.addEventListener('pointerdown', e => { e.preventDefault(); keyDown(k.dataset.key); });
+    k.addEventListener('click', e => e.stopPropagation());
+  });
+  const pulseLayer = svg.querySelector('#pulses');
+  let anims = [], raf = 0;
+  function frame(t){
+    anims = anims.filter(a => {
+      const k = (t - a.t0) / a.dur;
+      if (k >= 1){ a.el.remove(); return false; }
+      if (k >= 0){ a.el.style.display = ''; a.el.setAttribute('stroke-dashoffset', String(-(k * (a.len + 16)) + 16)); }
+      return true;
+    });
+    raf = anims.length ? requestAnimationFrame(frame) : 0;
+  }
+  return {
+    screen(){ mctx.drawImage(LCD, 0, 0); },
+    highlight(id, f){
+      for (const w of W){
+        const p = paths[w.id], on = filter === 'all' || w.group === f;
+        p.classList.toggle('gone', !on);
+        p.classList.toggle('dim', on && id !== null && id !== w.id);
+        p.style.strokeWidth = id === w.id ? '3.4' : '';
+      }
+      svg.querySelectorAll('.hit').forEach(p => { p.style.pointerEvents = inFilter(WIRE[+p.dataset.id]) ? '' : 'none'; });
+    },
+    pulse(ids, n){
+      const now = performance.now();
+      for (const id of ids){
+        const src = paths[id];
+        if (reduced){ src.style.strokeWidth = '3.6'; setTimeout(() => { src.style.strokeWidth = active() === id ? '3.4' : ''; }, 450); continue; }
+        const len = src.getTotalLength();
+        for (let i = 0; i < n; i++){
+          const el = document.createElementNS(SVGNS, 'path');
+          el.setAttribute('d', src.getAttribute('d')); el.setAttribute('class', 'pl');
+          el.setAttribute('stroke-dasharray', `14 ${len + 40}`); el.style.display = 'none';
+          pulseLayer.appendChild(el);
+          anims.push({el, len, t0: now + i * 220, dur: 650});
+        }
+      }
+      if (!raf && anims.length) raf = requestAnimationFrame(frame);
+    },
+    key(which, down){ const r = svg.querySelector(`.k[data-key="${which}"] rect.cap`); if (r) r.setAttribute('stroke', down ? '#111' : '#bdbdbd'); },
+    resize(){}, reset(){ host.scrollLeft = 0; host.scrollTop = 0; },
+  };
+}
+
+/* ------------------------------------------------------------------ 3D model */
+
+async function build3D(canvas){
+  const T = await import('./three.min.js');
+  const renderer = new T.WebGLRenderer({canvas, antialias:true, powerPreference:'low-power'});
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+  renderer.setClearColor(0xffffff, 1);
+  renderer.outputColorSpace = T.SRGBColorSpace;
+  const scene = new T.Scene();
+  const camera = new T.PerspectiveCamera(32, 1, 1, 2000);
+  const HOME = {pos:new T.Vector3(-14, 150, 262), target:new T.Vector3(-30, 24, -4)};
+  camera.position.copy(HOME.pos);
+  const controls = new T.OrbitControls(camera, canvas);
+  controls.target.copy(HOME.target);
+  controls.minDistance = 60; controls.maxDistance = 650;
+  controls.maxPolarAngle = Math.PI * 0.49;
+  controls.enableDamping = false;
+  controls.update();
+  scene.add(new T.HemisphereLight(0xffffff, 0xcfcfcf, 1.7));
+  const sun = new T.DirectionalLight(0xffffff, 1.5); sun.position.set(60, 160, 90); scene.add(sun);
+  const fillL = new T.DirectionalLight(0xffffff, 0.5); fillL.position.set(-120, 80, -60); scene.add(fillL);
+
+  const mat = (color, o = {}) => new T.MeshStandardMaterial({color, roughness:.6, metalness:0, ...o});
+  const MET = mat(0xc9c9c9, {metalness:.6, roughness:.35}), GOLD = mat(0xd4af37, {metalness:.7, roughness:.3}), BLACK = mat(0x1b1b1b, {roughness:.5});
+  const solids = [];
+  const box = (w, h, d, m, x, y, z, parent) => { const b = new T.Mesh(new T.BoxGeometry(w, h, d), m); b.position.set(x, y, z); parent.add(b); solids.push(b); return b; };
+  const pinRow = (w, d, y0, y1, x, z, parent) => { const b = new T.Mesh(new T.BoxGeometry(w, y1 - y0, d)); b.visible = false; b.position.set(x, (y0 + y1) / 2, z); parent.add(b); solids.push(b); };
+
+  function texture(wmm, dmm, draw, ppm = 16){
+    const c = document.createElement('canvas'); c.width = Math.round(wmm * ppm); c.height = Math.round(dmm * ppm);
+    const x = c.getContext('2d'); x.scale(ppm, ppm); draw(x);
+    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.flipY = false; t.anisotropy = 8; return t;
+  }
+  function board(w, th, d, color, draw){
+    const side = mat(color), top = new T.MeshStandardMaterial({map: texture(w, d, draw), roughness:.55});
+    return new T.Mesh(new T.BoxGeometry(w, th, d), [side, side, top, side, side, side]);
+  }
+  const hole = (x, cx, cy, r, base) => { x.fillStyle = '#d4af37'; x.beginPath(); x.arc(cx, cy, r + .55, 0, 7); x.fill(); x.fillStyle = '#f4f4f4'; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill(); };
+  const silk = (x, s, cx, cy, size, rot = 0, color = '#f2f2f2', align = 'center') => {
+    x.save(); x.translate(cx, cy); x.rotate(rot); x.fillStyle = color; x.font = `${size}px Helvetica, Arial, sans-serif`;
+    x.textAlign = align; x.textBaseline = 'middle'; x.fillText(s, 0, 0); x.restore();
+  };
+  const pins = (count, positions, topY, parent) => {
+    const geo = new T.BoxGeometry(.64, 6, .64), im = new T.InstancedMesh(geo, GOLD, count), o = new T.Object3D();
+    positions.forEach(([x, z], i) => { o.position.set(x, topY - 3, z); o.updateMatrix(); im.setMatrixAt(i, o.matrix); });
+    parent.add(im);
+  };
+
+  // ---- Pico 2: 51 x 21 mm, USB at -X. Pin n (1-20) front row, 40-21 back row.
+  const pico = new T.Group(); scene.add(pico);
+  const picoPin = n => n <= 20 ? [-24.13 + (n - 1) * 2.54, 8.89] : [-24.13 + (40 - n) * 2.54, -8.89];
+  const pb = board(51, 1, 21, 0x1f7a43, x => {
+    x.fillStyle = '#1f8a4c'; x.fillRect(0, 0, 51, 21);
+    for (const [cx, cy] of [[2, 4.8], [2, 16.2], [49, 4.8], [49, 16.2]]) hole(x, cx, cy, 1.05);
+    for (let n = 1; n <= 40; n++){ const [px, pz] = picoPin(n); const cx = px + 25.5, cy = pz + 10.5;
+      x.fillStyle = '#d4af37'; x.beginPath(); x.arc(cx, cy, .95, 0, 7); x.fill();
+      silk(x, PICO[n], cx, n <= 20 ? cy - 2.2 : cy + 2.2, .78, -Math.PI / 2, '#eaf5ec', n <= 20 ? 'left' : 'right'); }
+    silk(x, 'Pico 2', 37, 10.5, 2.4); silk(x, 'BOOTSEL', 12.5, 6.9, .9); silk(x, 'USB', 4.6, 10.5, .9, -Math.PI / 2);
+    silk(x, '1', 1.2, 19.3, 1); silk(x, '40', 1.2, 1.7, 1);
+  });
+  pb.position.y = .5; pico.add(pb); solids.push(pb);
+  for (const z of [8.89, -8.89]) pinRow(50.8, 1.2, 3.5, 9.5, 0, z, pico);
+  box(7, .9, 7, BLACK, 4, 1.45, 0, pico);
+  box(3, .8, 4.2, BLACK, -6, 1.4, 3.5, pico);
+  box(3.2, .8, 2.5, MET, 11, 1.4, -4.5, pico);
+  box(3.6, 1, 4, mat(0xf0f0f0), -13, 1.5, 3.8, pico);
+  box(5.6, 2.7, 7.6, MET, -23.4, 2.35, 0, pico);
+  box(1.2, .5, .7, mat(0xe8ffe8), -19, 1.25, -5, pico);
+  for (const z of [8.89, -8.89]) box(50.8, 2.5, 2.54, BLACK, 0, 2.25, z, pico);
+  pins(40, Array.from({length:40}, (_, i) => picoPin(i + 1)), 9.5, pico);
+
+  // ---- Screen board: 50 x 86 mm portrait, header (pin 1 VCC at -X) at the near edge, 240 x 320 display.
+  const scr = new T.Group(); scr.position.set(-84, 41.6, 2); scr.rotation.x = 1.25; scene.add(scr);   // standing, leaning back like a phone on a stand
+  const scrPin = i => [-16.51 + (i - 1) * 2.54, 40.5];
+  const sb = board(50, 1.6, 86, 0xb81b1b, x => {
+    x.fillStyle = '#c8201f'; x.fillRect(0, 0, 50, 86);
+    for (const [cx, cy] of [[3.5, 3.5], [46.5, 3.5], [3.5, 82.5], [46.5, 82.5]]) hole(x, cx, cy, 1.4);
+    for (let i = 0; i < 4; i++){ x.fillStyle = '#d4af37'; x.beginPath(); x.arc(25 - 3.81 + i * 2.54, 2.6, .8, 0, 7); x.fill(); }
+    SCREEN_PINS.forEach((n, k) => { const [px] = scrPin(k + 1); silk(x, `${k + 1} ${n}`, px + 25, 80.6, .85, -Math.PI / 2, '#fff', 'right'); });
+    silk(x, 'SD', 30, 2.6, 1, 0, '#fff', 'left');
+  });
+  sb.position.y = .8; scr.add(sb); solids.push(sb);
+  pinRow(35.6, 1.2, 4.1, 10.1, 0, 40.5, scr);
+  box(47, 3.2, 69, mat(0x161616, {roughness:.3}), 0, 3.2, -3.5, scr);
+  const lcdTex = new T.CanvasTexture(LCD); lcdTex.colorSpace = T.SRGBColorSpace; lcdTex.magFilter = T.NearestFilter;
+  const lcdPlane = new T.Mesh(new T.PlaneGeometry(43.2, 57.6), new T.MeshBasicMaterial({map:lcdTex, toneMapped:false}));
+  lcdPlane.rotation.x = -Math.PI / 2; lcdPlane.position.set(0, 4.83, -2.5); scr.add(lcdPlane);
+  box(35.6, 2.5, 2.54, BLACK, 0, 2.85, 40.5, scr);
+  pins(14, SCREEN_PINS.map((_, k) => scrPin(k + 1)), 10.1, scr);
+
+  // ---- ESP32 30-pin: 52 x 28 mm, antenna at +X. Front row = right column, back row = left column.
+  const esp = new T.Group(); esp.position.set(8, 0, -54); scene.add(esp);
+  const RIGHT = ['D23','D22','TX0','RX0','D21','D19','D18','D5','D17','D16','D4','D2','D15','GND','3V3'];
+  const LEFT = ['EN','VP','VN','D34','D35','D32','D33','D25','D26','D27','D14','D12','D13','GND','VIN'];
+  const espPin = name => { if (name === 'GND' || name === 'VIN') return [17.78 - LEFT.indexOf(name) * 2.54, -11.43];
+    return [17.78 - RIGHT.indexOf(name) * 2.54, 11.43]; };
+  const eb = board(52, 1.6, 28, 0x161616, x => {
+    x.fillStyle = '#1b1b1b'; x.fillRect(0, 0, 52, 28);
+    for (const [cx, cy] of [[2.4, 2.4], [49.6, 2.4], [2.4, 25.6], [49.6, 25.6]]) hole(x, cx, cy, 1.25);
+    RIGHT.forEach((n, k) => { const cx = 26 + 17.78 - k * 2.54; x.fillStyle = '#d4af37'; x.beginPath(); x.arc(cx, 14 + 11.43, .9, 0, 7); x.fill(); silk(x, n, cx, 14 + 9.1, .78, -Math.PI / 2, '#ddd', 'right'); });
+    LEFT.forEach((n, k) => { const cx = 26 + 17.78 - k * 2.54; x.fillStyle = '#d4af37'; x.beginPath(); x.arc(cx, 14 - 11.43, .9, 0, 7); x.fill(); silk(x, n, cx, 14 - 9.1, .78, -Math.PI / 2, '#ddd', 'left'); });
+    silk(x, 'ESP32', 16, 14, 2, 0, '#eee'); silk(x, 'wired, not used', 16, 17, .9, 0, '#aaa');
+  });
+  eb.position.y = .8; esp.add(eb); solids.push(eb);
+  for (const z of [11.43, -11.43]) pinRow(38.1, 1.2, 4.1, 10.1, 0, z, esp);
+  box(17.8, 2.8, 16, MET, 9.5, 3, 0, esp);
+  box(6, .8, 18, mat(0x2a2a2a), 22, 2, 0, esp);
+  box(5.6, 2.7, 7.6, MET, -23.6, 2.95, 0, esp);
+  box(4.5, 1, 4.5, BLACK, -11, 2.1, 0, esp);
+  for (const z of [6.5, -6.5]) { box(3.4, 1.2, 3.4, MET, -19.5, 2.2, z, esp); box(1.6, .7, 1.6, BLACK, -19.5, 3.1, z, esp); }
+  for (const z of [11.43, -11.43]) box(38.1, 2.5, 2.54, BLACK, 0, 2.85, z, esp);
+  pins(30, [...RIGHT.map(espPin), ...LEFT.map((n, k) => [17.78 - k * 2.54, -11.43])], 10.1, esp);
+
+  // ---- two 12 x 12 mm keys. Legs on the +X and -X sides; the wires use two diagonal legs.
+  const keyMeshes = {};
+  function makeKey(name, x0, z0){
+    const k = new T.Group(); k.position.set(x0, 0, z0); scene.add(k);
+    box(12, 3.5, 12, mat(0x222222), 0, 1.75, 0, k);
+    const cap = new T.Mesh(new T.CylinderGeometry(3.6, 3.6, 2.4, 32), mat(0x4a4a4a, {roughness:.4}));
+    cap.position.set(0, 4.7, 0); cap.userData.key = name; k.add(cap); keyMeshes[name] = cap;
+    for (const sx of [1, -1]) for (const sz of [4.5, -4.5]) box(2.2, .5, .8, MET, sx * 7, .35, sz, k);
+    return k;
+  }
+  makeKey('reject', 16, 42); makeKey('approve', 42, 42);
+
+  // ---- labels
+  function label(s, x, y, z, size = 5.5){
+    const c = document.createElement('canvas'), q = c.getContext('2d'); q.font = '500 64px Helvetica, Arial, sans-serif';
+    c.width = Math.ceil(q.measureText(s).width) + 24; c.height = 88;
+    q.font = '500 64px Helvetica, Arial, sans-serif'; q.fillStyle = '#555'; q.textBaseline = 'middle'; q.fillText(s, 12, 46);
+    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace;
+    const sp = new T.Sprite(new T.SpriteMaterial({map:t, transparent:true, depthWrite:false}));
+    sp.scale.set(size * c.width / c.height, size, 1); sp.position.set(x, y, z); scene.add(sp);
+  }
+  label('Pico 2', -4, 3, 21); label('Screen 2.8 in, 240 x 320', -84, 92, -14); label('ESP32 (wired, not used)', 36, 3, -76);
+  // a light stand behind the screen and the desk
+  const stand = box(26, 2, 44, mat(0xdedede), -84, 21, -27, scene); stand.rotation.x = -0.95;
+  const desk = new T.Mesh(new T.PlaneGeometry(300, 220), new T.MeshBasicMaterial({color:0xf6f6f6})); desk.rotation.x = -Math.PI / 2; desk.position.set(-20, -0.05, -6); scene.add(desk);
+  label('Reject', 16, 3, 56, 4.6); label('Approve', 42, 3, 56, 4.6);
+
+  // ---- wires: one smooth tube per pin, from the top of a pin (or a key leg) up, across and down.
+  const world = (g, [x, z], y) => new T.Vector3(g.position.x + x, y, g.position.z + z);
+  function end(w){
+    if (w.part === 'screen'){ const [x, z] = scrPin(SCREEN_PINS.indexOf(w.pin) + 1); scr.updateMatrixWorld(true);
+      return {p: scr.localToWorld(new T.Vector3(x, 10.1, z)), out: new T.Vector3(0, Math.cos(1.25), Math.sin(1.25)), screen: true}; }
+    if (w.part === 'esp32') return {p: world(esp, espPin(w.pin), 10.1), out: null};
+    const k = w.part === 'approve' ? [42, 42] : [16, 42];
+    const signal = w.pin === 'one leg';                  // signal leg at +X/-Z, ground leg diagonally at -X/+Z
+    const sx = signal ? 1 : -1, sz = signal ? -4.5 : 4.5;
+    return {p: new T.Vector3(k[0] + sx * 8.1, .6, k[1] + sz), out: new T.Vector3(sx, 0, 0)};
+  }
+  const tubes = {}, picks = [], curves = {};
+  for (const w of W){
+    const a = end(w), [px, pz] = picoPin(w.pico), b = new T.Vector3(px, 9.5, pz);
+    const dist = a.p.distanceTo(b), hgt = 12 + dist * .22 + (w.id % 4) * 1.6;
+    const c1 = a.screen ? a.p.clone().add(a.out.clone().multiplyScalar(14 + (w.id % 5) * 2.5)).add(new T.Vector3(0, 6, 0))
+      : a.p.clone().add(new T.Vector3(0, hgt, 0)); if (a.out && !a.screen) c1.add(a.out.clone().multiplyScalar(5));
+    const c2 = b.clone().add(new T.Vector3(0, hgt, 0));
+    const curve = new T.CubicBezierCurve3(a.p, c1, c2, b);
+    curves[w.id] = curve;
+    const m = new T.MeshStandardMaterial({color:w.color, roughness:.45, transparent:true, opacity:1});
+    const tube = new T.Mesh(new T.TubeGeometry(curve, 96, .72, 10, false), m);
+    scene.add(tube); tubes[w.id] = tube;
+    const pick = new T.Mesh(new T.TubeGeometry(curve, 48, 2.6, 6, false), new T.MeshBasicMaterial({transparent:true, opacity:0, depthWrite:false, colorWrite:false}));
+    pick.userData.id = w.id; scene.add(pick); picks.push(pick);
+  }
+
+  // ---- drawing only when something changes
+  let pulses = [], pending = false;
+  const pulseGeo = new T.SphereGeometry(1.35, 14, 10), pulseMat = new T.MeshBasicMaterial({color:0xffcc00});
+  function render(){ if (!pending){ pending = true; requestAnimationFrame(frame); } }
+  function frame(t){
+    pending = false;
+    pulses = pulses.filter(p => {
+      const k = (t - p.t0) / p.dur;
+      if (k >= 1){ scene.remove(p.mesh); return false; }
+      p.mesh.visible = k >= 0;
+      if (k >= 0) p.mesh.position.copy(curves[p.id].getPointAt(k));
+      return true;
+    });
+    renderer.render(scene, camera);
+    if (pulses.length) render();
+  }
+  controls.addEventListener('change', render);
+
+  let moved = false;
+  controls.addEventListener('start', () => { moved = true; });
+  const fit = () => {                       // pull back on tall, narrow screens so the whole device fits
+    const k = camera.aspect < 1.35 ? Math.min(1.8, Math.pow(1.35 / camera.aspect, .55)) : 1;
+    camera.position.copy(HOME.pos).sub(HOME.target).multiplyScalar(k).add(HOME.target); controls.target.copy(HOME.target); controls.update();
+  };
+  function resize(){
+    const r = canvas.getBoundingClientRect(); if (!r.width) return;
+    renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height; camera.updateProjectionMatrix();
+    if (!moved) fit();
+    render();
+  }
+  new ResizeObserver(resize).observe(canvas);
+
+  // ---- picking: hover and tap on wires, press and hold on the keys
+  const ray = new T.Raycaster(), ndc = new T.Vector2();
+  const hit = (e, list) => {
+    const r = canvas.getBoundingClientRect();
+    ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera); return ray.intersectObjects(list, false);
+  };
+  let down = null;
+  canvas.addEventListener('pointerdown', e => {
+    const k = hit(e, Object.values(keyMeshes))[0];
+    if (k){ controls.enabled = false; keyDown(k.object.userData.key); down = null; return; }
+    down = {x:e.clientX, y:e.clientY};
+  });
+  canvas.addEventListener('pointerup', e => {
+    controls.enabled = true;
+    if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 6){
+      const h = hit(e, picks.filter(p => inFilter(WIRE[p.userData.id])))[0];
+      setLocked(h ? (locked === h.object.userData.id ? null : h.object.userData.id) : null);
+    }
+    down = null;
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (e.pointerType !== 'mouse' || e.buttons) return;
+    const onKey = hit(e, Object.values(keyMeshes)).length > 0;
+    const h = onKey ? null : hit(e, picks.filter(p => inFilter(WIRE[p.userData.id])))[0];
+    canvas.style.cursor = onKey || h ? 'pointer' : '';
+    const id = h ? h.object.userData.id : null;
+    if (id !== hover) setHover(id);
+  });
+  canvas.addEventListener('pointerleave', () => { if (hover !== null) setHover(null); });
+
+  if (location.search.includes('test')) window.__aegisTest = {T, curves, solids, picoPin, ends: Object.fromEntries(W.map(w => [w.id, [curves[w.id].v0, curves[w.id].v3]]))};
+  resize(); render();
+  return {
+    screen(){ lcdTex.needsUpdate = true; render(); },
+    highlight(id, f){
+      for (const w of W){
+        const m = tubes[w.id].material, on = f === 'all' || w.group === f;
+        m.opacity = !on ? .06 : id !== null && id !== w.id ? .14 : 1;
+        m.depthWrite = m.opacity === 1;
+        m.emissive.setHex(id === w.id ? 0x222222 : 0);
+        tubes[w.id].scale.setScalar(1);
+      }
+      render();
+    },
+    pulse(ids, n){
+      if (reduced){
+        ids.forEach(id => { const m = tubes[id].material; m.emissive.setHex(0x665500); setTimeout(() => { m.emissive.setHex(active() === id ? 0x222222 : 0); render(); }, 450); });
+        render(); return;
+      }
+      const now = performance.now();
+      for (const id of ids) for (let i = 0; i < n; i++){
+        const mesh = new T.Mesh(pulseGeo, pulseMat); mesh.visible = false; scene.add(mesh);
+        pulses.push({id, mesh, t0: now + i * 220, dur: 700});
+      }
+      render();
+    },
+    key(which, d){ keyMeshes[which].position.y = d ? 3.9 : 4.7; render(); },
+    resize,
+    reset(){ moved = false; fit(); render(); },
+  };
+}
+
+/* ------------------------------------------------------------------ start */
+
+const stage = $('#stage'), v3b = $('#v3'), v2b = $('#v2');
+function webgl(){ try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; } }
+function setView(v){
+  current = v;
+  stage.classList.toggle('v2', v === '2d');
+  v3b.setAttribute('aria-pressed', String(v === '3d')); v2b.setAttribute('aria-pressed', String(v === '2d'));
+  if (v === '2d' && !view2){ view2 = build2D($('#sch')); view2.screen(); refresh(); }
+  if (v === '3d') view3 && view3.resize();
+}
+v2b.addEventListener('click', () => setView('2d'));
+v3b.addEventListener('click', () => setView('3d'));
+$('#reset').addEventListener('click', () => (current === '3d' ? view3 : view2)?.reset());
+
+screenHome();
+view2 = build2D($('#sch')); view2.screen();
+if (webgl()){
+  build3D($('#gl')).then(v => { view3 = v; $('#loading').remove(); v.screen(); refresh(); })
+    .catch(() => { $('#loading').remove(); v3b.disabled = true; v3b.title = '3D needs WebGL'; setView('2d'); });
+} else {
+  $('#loading').remove(); v3b.disabled = true; v3b.title = '3D needs WebGL, which this browser does not offer';
+  setView('2d');
+}
+refresh();
+</script>
+</body>
+</html>
