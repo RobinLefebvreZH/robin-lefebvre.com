@@ -43,8 +43,29 @@
   .stage.v2 canvas#gl{display:none}
   .stage.v2 .sch{display:block}
   .sch svg{display:block;width:100%;height:100%;min-width:640px;min-height:480px}
+  .stage .flw{position:absolute;inset:0;overflow:auto;display:none}
+  .stage.vf canvas#gl,.stage.vf .bubs{display:none}
+  .stage.vf .flw{display:block}
+  .stage.v2 .bubs{display:none}
+  .flw svg{display:block;width:100%;height:100%;min-width:640px;min-height:460px}
+  .bubs{position:absolute;inset:0;pointer-events:none}
+  .bub{position:absolute;left:0;top:0;transform:translate(-50%,calc(-100% - 10px));background:#fff;border:1px solid var(--line);padding:6px 8px 5px;font-size:10px;line-height:1.45;color:var(--mid);white-space:nowrap;pointer-events:auto;transition:border-color .2s,color .2s}
+  .bub b{display:block;font-weight:500;color:var(--ink);font-size:10.5px}
+  .bub span,.bub a{display:block}
+  .bub a{color:var(--mid);font-variant-numeric:tabular-nums}
+  .bub a:hover{color:var(--ink)}
+  .bub::after{content:"";position:absolute;left:50%;bottom:-5px;width:8px;height:8px;background:#fff;border-right:1px solid var(--line);border-bottom:1px solid var(--line);transform:translateX(-50%) rotate(45deg)}
+  .bub.on{border-color:var(--ink);color:var(--ink)}
+  .bub.on::after{border-color:var(--ink)}
+  .bub[hidden]{display:none}
+  .flow{list-style:none;display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:-12px 0 14px}
+  .flow li{border-top:1px solid var(--ink);padding-top:10px}
+  .flow b{display:block;font-weight:400;font-size:12px;margin-bottom:4px}
+  .flow span{display:block;color:var(--mid);font-size:11px;line-height:1.55}
+  .usb{color:var(--quiet);font-size:11px;margin-bottom:40px;max-width:760px}
+  .usb a{color:var(--mid)} .usb a:hover{color:var(--ink)}
   .hint{position:absolute;left:12px;bottom:10px;color:var(--quiet);font-size:10px;pointer-events:none}
-  .stage.v2 .hint{display:none}
+  .stage.v2 .hint,.stage.vf .hint{display:none}
   .loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--quiet);font-size:11px;pointer-events:none}
   .info{min-height:44px;margin:12px 0 10px;color:var(--mid);max-width:720px}
   .info b{font-weight:500;color:var(--ink)}
@@ -98,6 +119,7 @@
   @media (max-width:900px){
     .lab{grid-template-columns:1fr}
     .stats{grid-template-columns:1fr 1fr}
+    .flow{grid-template-columns:1fr 1fr}
   }
   @media (max-width:600px){
     header{padding:20px 18px}
@@ -105,6 +127,7 @@
     main{padding:3vh 18px 8vh}
     .lead{font-size:14px}
     .stage{height:clamp(320px,62vh,460px)}
+    .bub{font-size:9px;padding:4px 6px 3px}.bub span{display:none}
   }
   @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -117,22 +140,32 @@
 <main>
   <h1>AEGIS</h1>
   <p class="lead">A self-built device that approves transfers of tokenised shares: the computer prepares a transfer, the device shows what is really being signed.</p>
+  <ol class="flow">
+    <li><b>1 The computer asks</b><span>A local Node.js app prepares the transfer and sends it to AEGIS over USB, one line of JSON.</span></li>
+    <li><b>2 AEGIS checks and shows</b><span>The MicroPython firmware checks its own rules, then shows the real receiver and amount.</span></li>
+    <li><b>3 You decide</b><span>Hold Approve for 1.5 s or press Reject. AEGIS signs its answer with its own key (EIP-712) and returns a receipt.</span></li>
+    <li><b>4 The register checks</b><span>The computer submits the signed transfer. The contract on Sepolia executes it only if the device holding the shares signed exactly this transfer.</span></li>
+  </ol>
+  <p class="usb">This prototype needs a computer plugged in by USB: the cable powers AEGIS and carries the requests. AEGIS has no network of its own. Device <a href="https://sepolia.etherscan.io/address/0x7E3e644475b598b250a48C384013aef11afD80FC" target="_blank" rel="noopener">0x7E3e…80FC</a> · register <a href="https://sepolia.etherscan.io/address/0x3B30B9608Ee39299F448EBfbbE948361b8712c07#code" target="_blank" rel="noopener">0x3B30…2c07</a> on Sepolia.</p>
 
   <div class="lab">
     <div>
       <div class="bar">
         <div class="seg" role="group" aria-label="View">
           <button type="button" id="v3" aria-pressed="true">3D</button>
-          <button type="button" id="v2" aria-pressed="false">2D</button>
+          <button type="button" id="vf" aria-pressed="false">Flow</button>
+          <button type="button" id="v2" aria-pressed="false">Wiring</button>
         </div>
       </div>
       <div class="stage" id="stage">
-        <canvas id="gl" aria-label="3D model of AEGIS: Pico 2, screen board, ESP32 and two keys, joined by 21 wires. " role="img"></canvas>
+        <canvas id="gl" aria-label="3D model of AEGIS: a laptop joined by USB to the Pico 2, with the screen board, the ESP32 and two keys joined by 21 wires. " role="img"></canvas>
+        <div class="bubs" id="bubs" aria-hidden="true"></div>
         <div class="sch" id="sch"></div>
+        <div class="flw" id="flw"></div>
         <p class="hint" id="hint">Drag to rotate, scroll or pinch to zoom.</p>
         <p class="loading" id="loading">Loading the 3D model</p>
       </div>
-      <p class="info" id="info" aria-live="polite">Hover or tap a wire to see where it goes and what it does.</p>
+      <p class="info" id="info" aria-live="polite">Hover or tap a wire, a label or a key. The labels light up as the transfer moves.</p>
     </div>
 
     <aside class="pc" aria-label="Simulated computer">
@@ -312,8 +345,25 @@ function screenResult(decision, reason){
 
 /* ------------------------------------------------------------------ views */
 
-let view3 = null, view2 = null, current = '3d';
-const views = () => [view3, view2].filter(Boolean);
+let view3 = null, view2 = null, viewF = null, current = '3d';
+const views = () => [view3, view2, viewF].filter(Boolean);
+
+/* what the computer and the register are doing, shown on the laptop, in the labels and in the flow view */
+let FS = {step:'idle', decision:null, scen:null, run:0};
+function flowTo(step, extra = {}){ FS = {...FS, step, ...extra}; views().forEach(v => v.flow && v.flow(FS)); }
+function computerLines(f){
+  const r = dev.req, shown = r ? `${r.amount} shares to ${r.to.name}` : '';
+  switch (f.step){
+    case 'request': return ['Sending the request to AEGIS', 'over USB'];
+    case 'decide':  return ['Waiting for the holder', 'to decide on AEGIS'];
+    case 'sign':    return ['AEGIS is signing', 'its receipt'];
+    case 'receipt': return f.decision === 'APPROVED' ? ['Signed approval received', 'from AEGIS'] : [`Receipt: ${f.decision.toLowerCase()}`, 'Nothing to submit'];
+    case 'submit':  return f.scen === 'after' ? ['Submitting to the register', 'receiver swapped to Holder D'] : ['Submitting to the register', shown];
+    case 'register':return f.scen === 'after' ? ['The register refused it', 'signature does not match'] : ['The register executed it', shown];
+    default:        return ['Ready', 'pick a behaviour, then send'];
+  }
+}
+const STEP_PART = {idle:null, request:'pc', decide:'aegis', sign:'aegis', receipt:'pc', submit:'reg', register:'reg'};
 function screenChanged(partial){
   views().forEach(v => v.screen());
   views().forEach(v => v.pulse(SPI, partial ? 1 : 2));
@@ -341,6 +391,7 @@ function goHome(){
   screenHome(); screenChanged(false);
   send.disabled = false;
   $('#scen').disabled = false;
+  flowTo('idle', {decision:null, run: FS.run + 1});
 }
 
 send.addEventListener('click', () => {
@@ -351,6 +402,9 @@ send.addEventListener('click', () => {
   dev.req = {to: HOLDERS[s.to], amount: s.amount, nonce: dev.nonce, deadline: Date.now() + 15 * 60000};
   send.disabled = true; $('#scen').disabled = true;
   reg.textContent = '';
+  const run = FS.run + 1;
+  flowTo('request', {scen, decision:null, run});
+  setTimeout(() => { if (FS.run === run && FS.step === 'request' && dev.state === 'review') flowTo('decide'); }, 700);
   if (!dev.req.to.known){                       // the rules on the device block it before anyone can decide
     say('The device checks the receiver against its own list of eligible holders before showing anything.');
     finish('BLOCKED', 'Receiver not eligible');
@@ -391,12 +445,19 @@ function finish(decision, reason){
   fill.style.width = '0';
   dev.state = 'signing';
   screenSigning(); screenChanged(false);
+  flowTo('sign');
   const ms = decision === 'APPROVED' ? 1500 : 600;   // measured in the pilot: 1.5 s for an approval, 0.6 s otherwise
   setTimeout(() => {
     dev.receipts += 1;
     dev.state = 'result';
     screenResult(decision, reason); screenChanged(false);
     outcome(decision);
+    const run = FS.run;
+    flowTo('receipt', {decision});
+    if (decision === 'APPROVED'){
+      setTimeout(() => { if (FS.run === run) flowTo('submit'); }, 800);
+      setTimeout(() => { if (FS.run === run) flowTo('register'); }, 1700);
+    }
     homeTimer = setTimeout(goHome, 8000);           // firmware: wait_key(limit_ms=8000)
   }, ms);
 }
@@ -465,7 +526,7 @@ const inFilter = w => filter === 'all' || w.group === filter;
 function active(){ const id = hover ?? locked; return id && inFilter(WIRE[id]) ? id : null; }
 function refresh(){
   const id = active();
-  $('#info').innerHTML = id ? describe(WIRE[id]) : 'Hover or tap a wire to see where it goes and what it does.';
+  $('#info').innerHTML = id ? describe(WIRE[id]) : INFO[current];
   views().forEach(v => v.highlight(id, filter));
 }
 function setHover(id){ hover = id; refresh(); }
@@ -608,6 +669,93 @@ function build2D(host){
   };
 }
 
+/* ------------------------------------------------------------------ flow view */
+
+const ES = 'https://sepolia.etherscan.io/address/';
+const DEV_ADDR = '0x7E3e644475b598b250a48C384013aef11afD80FC', REG_ADDR = '0x3B30B9608Ee39299F448EBfbbE948361b8712c07';
+function buildFlow(host){
+  const t = (x, y, str, cls, anchor = 'start') => `<text class="${cls}" x="${x}" y="${y}" text-anchor="${anchor}">${str}</text>`;
+  let h = `<svg viewBox="0 0 780 500" xmlns="${SVGNS}" role="img" aria-label="How a transfer travels: the computer sends a request to AEGIS over USB, AEGIS returns a signed receipt, the computer submits the signed transfer to the register on Sepolia.">`;
+  h += `<style>.ft{font-size:10px;letter-spacing:.16em;fill:#555}.fs{font-size:11px;fill:#555}.fq{font-size:10px;fill:#8a8a8a}.fb{font-size:12px;fill:#111}
+  .fl{fill:none;stroke:#d8d8d8;stroke-width:1.6;transition:stroke .2s}.fl.on{stroke:#111}.fx{fill:none;stroke:#e4e4e4;stroke-width:1;transition:stroke .2s}.fx.on{stroke:#111}
+  .fa{fill:#d8d8d8;transition:fill .2s}.fa.on{fill:#111}.fd{fill:#ffcc00;stroke:#111;stroke-width:.6}.flink{fill:#555;cursor:pointer}.flink:hover{fill:#111}
+  .fk{cursor:pointer}.fk:hover rect.cap{stroke:#111}.fwarn{fill:#b3261e}</style>`;
+  // register
+  h += `<rect class="fx" id="fbox-reg" x="40" y="24" width="270" height="118"/>`;
+  h += t(56, 46, 'REGISTER \u00b7 SEPOLIA', 'ft') + t(56, 68, 'AegisRegister', 'fb') + t(56, 86, 'Executes a transfer only if the device', 'fs') + t(56, 101, 'holding the shares signed exactly it.', 'fs');
+  h += `<a href="${ES}${REG_ADDR}#code" target="_blank" rel="noopener">${t(56, 124, '0x3B30\u20262c07', 'flink')}</a>`;
+  h += `<text class="fb" id="freg" x="294" y="124" text-anchor="end"></text>`;
+  // computer: a laptop drawn with lines
+  h += `<rect class="fx" id="fbox-pc" x="40" y="226" width="270" height="226"/>`;
+  h += t(56, 248, 'COMPUTER \u00b7 NODE.JS APP', 'ft');
+  h += `<rect x="72" y="262" width="206" height="124" rx="4" fill="#fff" stroke="#bdbdbd"/><rect x="80" y="270" width="190" height="104" fill="#f6f6f6"/>`;
+  h += `<path d="M58 386h234l10 14H48z" fill="#e9e9e9" stroke="#bdbdbd"/>`;
+  h += t(175, 296, 'Send 250 shares to Holder B', 'fb', 'middle');
+  h += `<text class="fs" id="fpc1" x="175" y="330" text-anchor="middle"></text><text class="fq" id="fpc2" x="175" y="346" text-anchor="middle"></text>`;
+  h += t(56, 424, 'Prepares the transfer, asks AEGIS,', 'fq') + t(56, 438, 'then submits what AEGIS signed.', 'fq');
+  // AEGIS
+  h += `<rect class="fx" id="fbox-aegis" x="470" y="24" width="270" height="452"/>`;
+  h += t(486, 46, 'AEGIS \u00b7 PICO 2 \u00b7 MICROPYTHON', 'ft');
+  h += `<a href="${ES}${DEV_ADDR}" target="_blank" rel="noopener">${t(486, 64, '0x7E3e\u202680FC', 'flink')}</a>`;
+  h += `<rect x="517" y="76" width="176" height="238" rx="3" fill="#c8201f"/><rect x="525" y="84" width="160" height="219" fill="#111"/>`;
+  h += `<foreignObject x="525" y="86" width="160" height="214"><canvas xmlns="http://www.w3.org/1999/xhtml" width="480" height="640" style="width:160px;height:214px;display:block"></canvas></foreignObject>`;
+  const key = (label, x, k) => `<g class="fk" data-key="${k}" role="button" aria-label="${label}"><rect class="cap" x="${x}" y="326" width="62" height="40" rx="3" fill="#fff" stroke="#bdbdbd"/><rect x="${x + 21}" y="336" width="20" height="20" rx="2" fill="#222"/><circle cx="${x + 31}" cy="346" r="6" fill="#555"/>${t(x + 31, 382, label.toUpperCase(), 'ft', 'middle')}</g>`;
+  h += key('Reject', 536, 'reject') + key('Approve', 612, 'approve');
+  h += t(486, 410, '2 Checks its own rules and shows the', 'fs') + t(486, 425, 'real receiver and amount. You decide:', 'fs') + t(486, 440, 'hold Approve 1.5 s or press Reject.', 'fs');
+  h += t(486, 462, 'Signs with its own key (EIP-712).', 'fq');
+  // links
+  const link = (id, d, mark) => `<path class="fl" id="${id}" d="${d}" marker-end="url(#${mark})"/>`;
+  h += `<defs><marker id="fm" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#d8d8d8"/></marker><marker id="fmon" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#111"/></marker></defs>`;
+  h += link('fl-req', 'M310 300H468', 'fm') + t(389, 292, '1 request', 'fs', 'middle') + t(389, 316, 'USB \u00b7 one line of JSON', 'fq', 'middle');
+  h += link('fl-rec', 'M470 370H312', 'fm') + t(391, 362, '3 signed receipt', 'fs', 'middle') + t(391, 386, 'USB', 'fq', 'middle');
+  h += link('fl-sub', 'M175 226V144', 'fm') + t(186, 182, '4 signed transfer', 'fs') + t(186, 197, 'internet \u00b7 transferApproved', 'fq');
+  h += `<g id="fdots"></g></svg>`;
+  host.innerHTML = h;
+  const svg = host.querySelector('svg'), mirror = svg.querySelector('canvas'), mctx = mirror.getContext('2d');
+  mctx.imageSmoothingEnabled = false;   // drawn at 2x, then scaled down by the browser
+  svg.querySelectorAll('.fk').forEach(k => {
+    k.addEventListener('pointerdown', e => { e.preventDefault(); keyDown(k.dataset.key); });
+  });
+  const L = {req: svg.querySelector('#fl-req'), rec: svg.querySelector('#fl-rec'), sub: svg.querySelector('#fl-sub')};
+  const B = {pc: svg.querySelector('#fbox-pc'), aegis: svg.querySelector('#fbox-aegis'), reg: svg.querySelector('#fbox-reg')};
+  const dots = svg.querySelector('#fdots');
+  let anims = [], raf = 0;
+  function frame(tm){
+    anims = anims.filter(a => {
+      const k = (tm - a.t0) / a.dur;
+      if (k >= 1){ a.el.remove(); return false; }
+      const p = a.path.getPointAtLength(Math.max(0, k) * a.len); a.el.setAttribute('cx', p.x); a.el.setAttribute('cy', p.y);
+      return true;
+    });
+    raf = anims.length ? requestAnimationFrame(frame) : 0;
+  }
+  function travel(path){
+    if (reduced) return;
+    const el = document.createElementNS(SVGNS, 'circle'); el.setAttribute('r', '4.5'); el.setAttribute('class', 'fd'); dots.appendChild(el);
+    anims.push({el, path, len: path.getTotalLength(), t0: performance.now(), dur: 650});
+    if (!raf) raf = requestAnimationFrame(frame);
+  }
+  const STEP_LINK = {request:'req', receipt:'rec', submit:'sub'};
+  return {
+    screen(){ mctx.drawImage(LCD, 0, 0, 480, 640); },
+    flow(f){
+      const [a, b] = computerLines(f);
+      svg.querySelector('#fpc1').textContent = a; svg.querySelector('#fpc2').textContent = b;
+      const part = STEP_PART[f.step];
+      for (const [k, el] of Object.entries(B)) el.classList.toggle('on', k === part);
+      const ln = STEP_LINK[f.step];
+      for (const [k, el] of Object.entries(L)){ el.classList.toggle('on', k === ln); el.setAttribute('marker-end', `url(#${k === ln ? 'fmon' : 'fm'})`); }
+      if (ln) travel(L[ln]);
+      const r = svg.querySelector('#freg');
+      r.textContent = f.step === 'register' ? (f.scen === 'after' ? 'refused' : 'executed') : '';
+      r.classList.toggle('fwarn', f.step === 'register' && f.scen !== 'after' && f.scen !== 'honest');
+    },
+    pulse(){}, highlight(){},
+    key(which, down){ const r = svg.querySelector(`.fk[data-key="${which}"] rect.cap`); if (r) r.setAttribute('stroke', down ? '#111' : '#bdbdbd'); },
+    resize(){}, reset(){},
+  };
+}
+
 /* ------------------------------------------------------------------ 3D model */
 
 async function build3D(canvas){
@@ -618,11 +766,11 @@ async function build3D(canvas){
   renderer.outputColorSpace = T.SRGBColorSpace;
   const scene = new T.Scene();
   const camera = new T.PerspectiveCamera(32, 1, 1, 2000);
-  const HOME = {pos:new T.Vector3(-4, 175, 285), target:new T.Vector3(-14, 14, 0)};
+  const HOME = {pos:new T.Vector3(-25, 300, 560), target:new T.Vector3(-80, 92, -125)};
   camera.position.copy(HOME.pos);
   const controls = new T.OrbitControls(camera, canvas);
   controls.target.copy(HOME.target);
-  controls.minDistance = 60; controls.maxDistance = 650;
+  controls.minDistance = 60; controls.maxDistance = 1100;
   controls.maxPolarAngle = Math.PI * 0.49;
   controls.enableDamping = false;
   controls.update();
@@ -745,7 +893,7 @@ async function build3D(canvas){
     const sp = new T.Sprite(new T.SpriteMaterial({map:t, transparent:true, depthWrite:false}));
     sp.scale.set(size * c.width / c.height, size, 1); sp.position.set(x, y, z); scene.add(sp);
   }
-  label('Pico 2', -4, 3, 21); label('Screen 2.8 in, 240 x 320', -84, 92, -14); label('ESP32 (wired, not used)', 66, 3, -54);
+  label('Pico 2', -4, 3, 21); label('ESP32 (wired, not used)', 66, 3, -54);
   // the desk
   const deskTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const q = c.getContext('2d');
     const g = q.createRadialGradient(128, 128, 20, 128, 128, 128); g.addColorStop(0, '#f3f3f3'); g.addColorStop(.6, '#f6f6f6'); g.addColorStop(1, '#ffffff');
@@ -822,9 +970,70 @@ async function build3D(canvas){
     pick.userData.id = w.id; scene.add(pick); picks.push(pick);
   }
 
+
+  // ---- the computer: a 13-inch laptop (304 x 212 mm), no brand, joined to the Pico by a USB cable
+  const LAP = {pos:V(-140, 0, -300), rot:.15};
+  const lap = new T.Group(); lap.position.copy(LAP.pos); lap.rotation.y = LAP.rot; scene.add(lap);
+  const ALU = mat(0xc3c6cb, {metalness:.35, roughness:.45});
+  const lbase = new T.Mesh(new T.BoxGeometry(304, 14, 212), ALU); lbase.position.set(0, 7, 0); lap.add(lbase); solids.push(lbase);
+  const kb = new T.Mesh(new T.BoxGeometry(270, .6, 104), mat(0x2b2d31)); kb.position.set(0, 14.2, -30); lap.add(kb);
+  const pad = new T.Mesh(new T.BoxGeometry(120, .4, 74), mat(0xb6b9be, {metalness:.3})); pad.position.set(0, 14.1, 60); lap.add(pad);
+  const hinge = new T.Group(); hinge.position.set(0, 14, -106); hinge.rotation.x = -1.86; lap.add(hinge);
+  const lid = new T.Mesh(new T.BoxGeometry(304, 6, 212), ALU); lid.position.set(0, 3, 106); hinge.add(lid);
+  const bezel = new T.Mesh(new T.BoxGeometry(296, .4, 204), mat(0x111214)); bezel.position.set(0, -.2, 106); hinge.add(bezel);
+  const lapCanvas = document.createElement('canvas'); lapCanvas.width = 1024; lapCanvas.height = 640;
+  const lapTex = new T.CanvasTexture(lapCanvas); lapTex.colorSpace = T.SRGBColorSpace; lapTex.anisotropy = 8;
+  const display = new T.Mesh(new T.PlaneGeometry(284, 178), new T.MeshBasicMaterial({map:lapTex, toneMapped:false}));
+  display.rotation.x = Math.PI / 2; display.position.set(0, -.9, 106); hinge.add(display);
+  function drawLaptop(f){
+    const q = lapCanvas.getContext('2d'), [a, b] = computerLines(f);
+    q.fillStyle = '#ffffff'; q.fillRect(0, 0, 1024, 640);
+    q.fillStyle = '#efefef'; q.fillRect(0, 0, 1024, 54);
+    q.fillStyle = '#8a8a8a'; q.font = '26px Helvetica, Arial, sans-serif'; q.textBaseline = 'middle'; q.fillText('AEGIS app  \u00b7  localhost', 28, 28);
+    q.fillStyle = '#8a8a8a'; q.font = '24px Helvetica, Arial, sans-serif'; q.fillText('THIS COMPUTER SAYS', 64, 140);
+    q.fillStyle = '#111'; q.font = '52px Helvetica, Arial, sans-serif'; q.fillText('Send 250 shares to Holder B', 64, 210);
+    q.fillStyle = '#e4e4e4'; q.fillRect(64, 280, 896, 2);
+    q.fillStyle = f.step === 'register' && f.scen === 'after' ? '#b3261e' : '#111'; q.font = '40px Helvetica, Arial, sans-serif'; q.fillText(a, 64, 360);
+    q.fillStyle = '#555'; q.font = '34px Helvetica, Arial, sans-serif'; q.fillText(b, 64, 420);
+    q.fillStyle = '#8a8a8a'; q.font = '24px Helvetica, Arial, sans-serif'; q.fillText('Sepolia \u00b7 AegisRegister 0x3B30\u20262c07', 64, 580);
+    lapTex.needsUpdate = true;
+  }
+  lap.updateMatrixWorld(true); hinge.updateMatrixWorld(true);
+  const lapW = (x, y, z) => lap.localToWorld(V(x, y, z));
+  // USB: micro-USB plug in the Pico, USB-C plug in the right side of the laptop
+  const plugM = new T.Mesh(new T.BoxGeometry(9, 4.6, 10.5), mat(0x2a2a2a)); plugM.position.set(-31, 2.4, 0); scene.add(plugM);
+  const plugC = new T.Mesh(new T.BoxGeometry(14, 5, 8.5), mat(0x2a2a2a)); plugC.position.set(-159, 7, 40); lap.add(plugC);
+  const portOut = V(-Math.cos(LAP.rot), 0, Math.sin(LAP.rot));
+  const usbEnd = lapW(-166, 7, 40);
+  const usbCurve = cable([V(-35.5, 2.4, 0), V(-48, 1.6, 0), V(-130, 1.6, -12), V(-330, 1.6, -90), usbEnd.clone().addScaledVector(portOut, 22).setY(1.6), usbEnd.clone().addScaledVector(portOut, 7), usbEnd], 16);
+  scene.add(new T.Mesh(new T.TubeGeometry(usbCurve, 220, 1.5, 12, false), mat(0x2b2b2b, {roughness:.5})));
+  // the register lives on Sepolia, reached by the laptop over the internet: a dotted line up from the lid
+  const lidTop = hinge.localToWorld(V(-60, 3, 212)), lidCorner = hinge.localToWorld(V(152, 3, 200));
+  const regAnchor = lidCorner.clone().add(V(95, 6, 10));
+  const netCurve = new T.LineCurve3(lidCorner.clone().add(V(4, 0, 0)), regAnchor.clone().add(V(0, -8, 0)));
+  const dotGeo = new T.SphereGeometry(.9, 8, 6), dotMat = new T.MeshBasicMaterial({color:0xbdbdbd});
+  for (let i = 0; i <= 14; i++){ const d = new T.Mesh(dotGeo, dotMat); d.position.copy(netCurve.getPoint(i / 14)); scene.add(d); }
+  // labels that follow the model
+  const bubs = $('#bubs');
+  const BUB = {
+    pc:{at:lidTop.clone().add(V(0, 8, 0)), html:'<b>Computer</b><span>Node.js app \u00b7 asks over USB, then submits</span>'},
+    aegis:{at:V(-84, 88, -12), html:`<b>AEGIS</b><span>Pico 2 \u00b7 MicroPython \u00b7 checks, shows, signs</span><a href="${ES}${DEV_ADDR}" target="_blank" rel="noopener">0x7E3e\u202680FC</a>`},
+    reg:{at:regAnchor, html:`<b>Register on Sepolia</b><span>accepts only the device\u2019s signature</span><a href="${ES}${REG_ADDR}#code" target="_blank" rel="noopener">0x3B30\u20262c07</a>`},
+  };
+  for (const [k, b] of Object.entries(BUB)){ const el = document.createElement('div'); el.className = 'bub'; el.dataset.part = k; el.innerHTML = b.html; bubs.appendChild(el); b.el = el; }
+  function placeBubbles(){
+    const r = canvas.getBoundingClientRect();
+    for (const b of Object.values(BUB)){
+      const v = b.at.clone().project(camera);
+      b.el.hidden = v.z > 1 || Math.abs(v.x) > 1.05 || Math.abs(v.y) > 1.05;
+      b.el.style.left = ((v.x + 1) / 2 * r.width).toFixed(1) + 'px'; b.el.style.top = ((1 - v.y) / 2 * r.height).toFixed(1) + 'px';
+    }
+  }
+  drawLaptop(FS);
+
   // ---- drawing only when something changes
   let pulses = [], pending = false;
-  const pulseGeo = new T.SphereGeometry(1.35, 14, 10), pulseMat = new T.MeshBasicMaterial({color:0xffcc00});
+  const usbPulseGeo = new T.SphereGeometry(2.3, 14, 10), pulseGeo = new T.SphereGeometry(1.35, 14, 10), pulseMat = new T.MeshBasicMaterial({color:0xffcc00});
   function render(){ if (!pending){ pending = true; requestAnimationFrame(frame); } }
   function frame(t){
     pending = false;
@@ -832,10 +1041,11 @@ async function build3D(canvas){
       const k = (t - p.t0) / p.dur;
       if (k >= 1){ scene.remove(p.mesh); return false; }
       p.mesh.visible = k >= 0;
-      if (k >= 0) p.mesh.position.copy(curves[p.id].getPointAt(k));
+      if (k >= 0) p.mesh.position.copy((p.curve || curves[p.id]).getPointAt(p.rev ? 1 - k : k));
       return true;
     });
     renderer.render(scene, camera);
+    placeBubbles();
     if (pulses.length) render();
   }
   controls.addEventListener('change', render);
@@ -843,7 +1053,7 @@ async function build3D(canvas){
   let moved = false;
   controls.addEventListener('start', () => { moved = true; });
   const fit = () => {                       // pull back on tall, narrow screens so the whole device fits
-    const k = camera.aspect < 1.35 ? Math.min(2.2, Math.pow(1.35 / camera.aspect, .9)) : 1;
+    const k = camera.aspect < 1.35 ? Math.min(1.8, Math.pow(1.35 / camera.aspect, .6)) : 1;
     camera.position.copy(HOME.pos).sub(HOME.target).multiplyScalar(k).add(HOME.target); controls.target.copy(HOME.target); controls.update();
   };
   function resize(){
@@ -912,6 +1122,17 @@ async function build3D(canvas){
       render();
     },
     key(which, d){ keyMeshes[which].position.y = d ? 3.9 : 4.7; render(); },
+    flow(f){
+      drawLaptop(f);
+      const part = STEP_PART[f.step];
+      for (const [k, b] of Object.entries(BUB)) b.el.classList.toggle('on', k === part);
+      const go = (curve, rev) => { if (reduced) return; const now = performance.now();
+        for (let i = 0; i < 3; i++){ const mesh = new T.Mesh(usbPulseGeo, pulseMat); mesh.visible = false; scene.add(mesh); pulses.push({curve, rev, mesh, t0: now + i * 160, dur: 900}); } };
+      if (f.step === 'request') go(usbCurve, true);
+      if (f.step === 'receipt') go(usbCurve, false);
+      if (f.step === 'submit') go(netCurve, false);
+      render();
+    },
     resize,
     reset(){ moved = false; fit(); render(); },
   };
@@ -919,26 +1140,29 @@ async function build3D(canvas){
 
 /* ------------------------------------------------------------------ start */
 
-const stage = $('#stage'), v3b = $('#v3'), v2b = $('#v2');
+const stage = $('#stage'), v3b = $('#v3'), v2b = $('#v2'), vfb = $('#vf');
 function webgl(){ try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; } }
+const INFO = {'3d':'Hover or tap a wire, a label or a key. The labels light up as the transfer moves.', 'flow':'Each step lights up as the transfer moves. Use the keys here or on the right.', '2d':'Hover or tap a wire to see where it goes and what it does.'};
 function setView(v){
   current = v;
-  stage.classList.toggle('v2', v === '2d');
-  v3b.setAttribute('aria-pressed', String(v === '3d')); v2b.setAttribute('aria-pressed', String(v === '2d'));
-  if (v === '2d' && !view2){ view2 = build2D($('#sch')); view2.screen(); refresh(); }
+  stage.classList.toggle('v2', v === '2d'); stage.classList.toggle('vf', v === 'flow');
+  v3b.setAttribute('aria-pressed', String(v === '3d')); v2b.setAttribute('aria-pressed', String(v === '2d')); vfb.setAttribute('aria-pressed', String(v === 'flow'));
   if (v === '3d') view3 && view3.resize();
+  if (!active()) $('#info').textContent = INFO[v];
 }
 v2b.addEventListener('click', () => setView('2d'));
 v3b.addEventListener('click', () => setView('3d'));
+vfb.addEventListener('click', () => setView('flow'));
 
 screenHome();
 view2 = build2D($('#sch')); view2.screen();
+viewF = buildFlow($('#flw')); viewF.screen(); viewF.flow(FS);
 if (webgl()){
-  build3D($('#gl')).then(v => { view3 = v; $('#loading').remove(); v.screen(); refresh(); })
-    .catch(() => { $('#loading').remove(); v3b.disabled = true; v3b.title = '3D needs WebGL'; setView('2d'); });
+  build3D($('#gl')).then(v => { view3 = v; $('#loading').remove(); v.screen(); v.flow(FS); refresh(); })
+    .catch(() => { $('#loading').remove(); v3b.disabled = true; v3b.title = '3D needs WebGL'; setView('flow'); });
 } else {
   $('#loading').remove(); v3b.disabled = true; v3b.title = '3D needs WebGL, which this browser does not offer';
-  setView('2d');
+  setView('flow');
 }
 refresh();
 </script>
