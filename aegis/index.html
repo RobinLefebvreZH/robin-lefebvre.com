@@ -59,15 +59,19 @@
   .bub.on::after{border-color:var(--ink)}
   .bub[hidden]{display:none}
   .flow{list-style:none;display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:-12px 0 14px}
-  .flow li{border-top:1px solid var(--ink);padding-top:10px}
-  .flow b{display:block;font-weight:400;font-size:12px;margin-bottom:4px}
+  .flow li{padding:14px 16px 15px;border:1px solid}
+  .flow b{display:block;font-weight:500;font-size:12px;margin-bottom:5px}
+  .flow .c1{background:#f0f4fa;border-color:#d6e1f0}.flow .c1 b{color:#2a5ea8}
+  .flow .c2{background:#fbf0ef;border-color:#f0d5d3}.flow .c2 b{color:#b3261e}
+  .flow .c3{background:#fcf6e6;border-color:#efe1b8}.flow .c3 b{color:#97700a}
+  .flow .c4{background:#eef6f0;border-color:#d1e7d7}.flow .c4 b{color:#1f7a43}
   .flow span{display:block;color:var(--mid);font-size:11px;line-height:1.55}
   .usb{color:var(--quiet);font-size:11px;margin-bottom:40px;max-width:760px}
   .usb a{color:var(--mid)} .usb a:hover{color:var(--ink)}
   .hint{position:absolute;left:12px;bottom:10px;color:var(--quiet);font-size:10px;pointer-events:none}
   .stage.v2 .hint,.stage.vf .hint{display:none}
   .loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--quiet);font-size:11px;pointer-events:none}
-  .info{min-height:44px;margin:12px 0 10px;color:var(--mid);max-width:720px}
+  .info{min-height:22px;margin:12px 0 10px;color:var(--mid);max-width:720px}
   .info b{font-weight:500;color:var(--ink)}
 
   /* computer, drawn like the device: its 8 x 8 font and its colours (firmware/display.py) */
@@ -141,12 +145,11 @@
   <h1>AEGIS</h1>
   <p class="lead">A self-built device that approves transfers of tokenised shares: the computer prepares a transfer, the device shows what is really being signed.</p>
   <ol class="flow">
-    <li><b>1 The computer asks</b><span>A local Node.js app prepares the transfer and sends it to AEGIS over USB, one line of JSON.</span></li>
-    <li><b>2 AEGIS checks and shows</b><span>The MicroPython firmware checks its own rules, then shows the real receiver and amount.</span></li>
-    <li><b>3 You decide</b><span>Hold Approve for 1.5 s or press Reject. AEGIS signs its answer with its own key (EIP-712) and returns a receipt.</span></li>
-    <li><b>4 The register checks</b><span>The computer submits the signed transfer. The contract on Sepolia executes it only if the device holding the shares signed exactly this transfer.</span></li>
-  </ol>
-  <p class="usb">This prototype needs a computer plugged in by USB: the cable powers AEGIS and carries the requests. AEGIS has no network of its own. Device <a href="https://sepolia.etherscan.io/address/0x7E3e644475b598b250a48C384013aef11afD80FC" target="_blank" rel="noopener">0x7E3e…80FC</a> · register <a href="https://sepolia.etherscan.io/address/0x3B30B9608Ee39299F448EBfbbE948361b8712c07#code" target="_blank" rel="noopener">0x3B30…2c07</a> on Sepolia.</p>
+    <li class="c1"><b>1 The computer asks</b><span>It prepares the transfer and sends it to AEGIS by USB.</span></li>
+    <li class="c2"><b>2 AEGIS checks</b><span>It applies its own rules and shows the real receiver and amount.</span></li>
+    <li class="c3"><b>3 You decide</b><span>Hold Approve or press Reject. AEGIS signs your answer.</span></li>
+    <li class="c4"><b>4 The register checks</b><span>It executes the transfer only if AEGIS signed exactly this one.</span></li>
+  </ol>  <p class="usb">This prototype needs a computer plugged in by USB; AEGIS has no network of its own. Device <a href="https://sepolia.etherscan.io/address/0x7E3e644475b598b250a48C384013aef11afD80FC" target="_blank" rel="noopener">0x7E3e…80FC</a> · register <a href="https://sepolia.etherscan.io/address/0x3B30B9608Ee39299F448EBfbbE948361b8712c07#code" target="_blank" rel="noopener">0x3B30…2c07</a> on Sepolia.</p>
 
   <div class="lab">
     <div>
@@ -165,7 +168,7 @@
         <p class="hint" id="hint">Drag to rotate, scroll or pinch to zoom.</p>
         <p class="loading" id="loading">Loading the 3D model</p>
       </div>
-      <p class="info" id="info" aria-live="polite">Hover or tap a wire, a label or a key. The labels light up as the transfer moves.</p>
+      <p class="info" id="info" aria-live="polite"></p>
     </div>
 
     <aside class="pc" aria-label="Simulated computer">
@@ -200,7 +203,7 @@
   </div>
   <p class="pilot-note">The two approved attacks show the main limit: the device displayed the changed transfer, and it was approved all the same. AEGIS makes the truth visible; it cannot make anyone read it.</p>
 
-  <p class="sale">In a few weeks, some prototypes will be for sale, from me and from STRAN, for anyone curious to try one. <a href="/#contact">Write to me</a> if you want to be told first.</p>
+  <p class="sale">In a few weeks, some prototypes will be for sale, from me and from <a href="https://stran.ch" target="_blank" rel="noopener">STRAN</a>, for anyone curious to try one. <a href="/#contact">Write to me</a> if you want to be told first.</p>
 
   <h2>Read more</h2>
   <div class="links">
@@ -587,7 +590,6 @@ function build2D(host){
     h += `<text class="pn" x="586" y="${y + 3}">${i} ${name}</text>`;
   }
   h += `<text class="pd" x="560" y="573" text-anchor="end">empty</text>`;
-  h += `<rect x="652" y="100" width="100" height="134" fill="#111"/><foreignObject x="656" y="104" width="92" height="123"><canvas xmlns="http://www.w3.org/1999/xhtml" width="240" height="320" style="width:92px;height:123px;image-rendering:pixelated;display:block"></canvas></foreignObject>`;
   // ESP32
   h += `<text class="ti" x="146" y="108" text-anchor="middle">ESP32 \u00b7 NOT USED</text>`;
   h += `<rect x="60" y="120" width="170" height="110" rx="4" fill="#1d1d1d"/><rect x="72" y="132" width="70" height="56" rx="2" fill="#bdbdbd"/>`;
@@ -612,8 +614,7 @@ function build2D(host){
   h += `</g></svg>`;
   host.innerHTML = h;
 
-  const svg = host.querySelector('svg'), mirror = svg.querySelector('canvas'), mctx = mirror.getContext('2d');
-  mctx.imageSmoothingEnabled = false;
+  const svg = host.querySelector('svg');
   const paths = Object.fromEntries([...svg.querySelectorAll('#wires path')].map(p => [p.dataset.id, p]));
   svg.querySelectorAll('.hit').forEach(p => {
     const id = +p.dataset.id;
@@ -638,7 +639,7 @@ function build2D(host){
     raf = anims.length ? requestAnimationFrame(frame) : 0;
   }
   return {
-    screen(){ mctx.drawImage(LCD, 0, 0); },
+    screen(){},
     highlight(id, f){
       for (const w of W){
         const p = paths[w.id], on = filter === 'all' || w.group === f;
@@ -679,40 +680,38 @@ function buildFlow(host){
   h += `<style>.ft{font-size:10px;letter-spacing:.16em;fill:#555}.fs{font-size:11px;fill:#555}.fq{font-size:10px;fill:#8a8a8a}.fb{font-size:12px;fill:#111}
   .fl{fill:none;stroke:#d8d8d8;stroke-width:1.6;transition:stroke .2s}.fl.on{stroke:#111}.fx{fill:none;stroke:#e4e4e4;stroke-width:1;transition:stroke .2s}.fx.on{stroke:#111}
   .fa{fill:#d8d8d8;transition:fill .2s}.fa.on{fill:#111}.fd{fill:#ffcc00;stroke:#111;stroke-width:.6}.flink{fill:#555;cursor:pointer}.flink:hover{fill:#111}
-  .fk{cursor:pointer}.fk:hover rect.cap{stroke:#111}.fwarn{fill:#b3261e}</style>`;
+  .fk{cursor:pointer}.fk:hover rect.cap{stroke:#111}.fwarn{fill:#b3261e}.s1{fill:#2a5ea8}.s2{fill:#b3261e}.s3{fill:#97700a}.s4{fill:#1f7a43}.fn{font-size:12px;font-weight:500}</style>`;
   // register
   h += `<rect class="fx" id="fbox-reg" x="40" y="24" width="270" height="118"/>`;
-  h += t(56, 46, 'REGISTER \u00b7 SEPOLIA', 'ft') + t(56, 68, 'AegisRegister', 'fb') + t(56, 86, 'Executes a transfer only if the device', 'fs') + t(56, 101, 'holding the shares signed exactly it.', 'fs');
+  h += t(56, 46, 'REGISTER \u00b7 SEPOLIA', 'ft') + t(56, 74, 'Executes only what', 'fs') + t(56, 90, 'AEGIS signed.', 'fs');
   h += `<a href="${ES}${REG_ADDR}#code" target="_blank" rel="noopener">${t(56, 124, '0x3B30\u20262c07', 'flink')}</a>`;
   h += `<text class="fb" id="freg" x="294" y="124" text-anchor="end"></text>`;
   // computer: a laptop drawn with lines
-  h += `<rect class="fx" id="fbox-pc" x="40" y="226" width="270" height="226"/>`;
-  h += t(56, 248, 'COMPUTER \u00b7 NODE.JS APP', 'ft');
+  h += `<rect class="fx" id="fbox-pc" x="40" y="226" width="270" height="196"/>`;
+  h += t(56, 248, 'COMPUTER', 'ft');
   h += `<rect x="72" y="262" width="206" height="124" rx="4" fill="#fff" stroke="#bdbdbd"/><rect x="80" y="270" width="190" height="104" fill="#f6f6f6"/>`;
   h += `<path d="M58 386h234l10 14H48z" fill="#e9e9e9" stroke="#bdbdbd"/>`;
   h += t(175, 296, 'Send 250 shares to Holder B', 'fb', 'middle');
   h += `<text class="fs" id="fpc1" x="175" y="330" text-anchor="middle"></text><text class="fq" id="fpc2" x="175" y="346" text-anchor="middle"></text>`;
-  h += t(56, 424, 'Prepares the transfer, asks AEGIS,', 'fq') + t(56, 438, 'then submits what AEGIS signed.', 'fq');
   // AEGIS
   h += `<rect class="fx" id="fbox-aegis" x="470" y="24" width="270" height="452"/>`;
-  h += t(486, 46, 'AEGIS \u00b7 PICO 2 \u00b7 MICROPYTHON', 'ft');
+  h += t(486, 46, 'AEGIS', 'ft');
   h += `<a href="${ES}${DEV_ADDR}" target="_blank" rel="noopener">${t(486, 64, '0x7E3e\u202680FC', 'flink')}</a>`;
   h += `<rect x="517" y="76" width="176" height="238" rx="3" fill="#c8201f"/><rect x="525" y="84" width="160" height="219" fill="#111"/>`;
-  h += `<foreignObject x="525" y="86" width="160" height="214"><canvas xmlns="http://www.w3.org/1999/xhtml" width="480" height="640" style="width:160px;height:214px;display:block"></canvas></foreignObject>`;
+  h += `<image id="flcd" x="525" y="86" width="160" height="214" preserveAspectRatio="none"/>`;
   const key = (label, x, k) => `<g class="fk" data-key="${k}" role="button" aria-label="${label}"><rect class="cap" x="${x}" y="326" width="62" height="40" rx="3" fill="#fff" stroke="#bdbdbd"/><rect x="${x + 21}" y="336" width="20" height="20" rx="2" fill="#222"/><circle cx="${x + 31}" cy="346" r="6" fill="#555"/>${t(x + 31, 382, label.toUpperCase(), 'ft', 'middle')}</g>`;
   h += key('Reject', 536, 'reject') + key('Approve', 612, 'approve');
-  h += t(486, 410, '2 Checks its own rules and shows the', 'fs') + t(486, 425, 'real receiver and amount. You decide:', 'fs') + t(486, 440, 'hold Approve 1.5 s or press Reject.', 'fs');
-  h += t(486, 462, 'Signs with its own key (EIP-712).', 'fq');
+  h += t(486, 414, '2 Checks and shows', 'fn s2') + t(486, 431, 'the real receiver and amount.', 'fs');
+  h += t(486, 452, '3 You decide', 'fn s3') + t(486, 469, 'AEGIS signs your answer.', 'fs');
   // links
   const link = (id, d, mark) => `<path class="fl" id="${id}" d="${d}" marker-end="url(#${mark})"/>`;
   h += `<defs><marker id="fm" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#d8d8d8"/></marker><marker id="fmon" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#111"/></marker></defs>`;
-  h += link('fl-req', 'M310 300H468', 'fm') + t(389, 292, '1 request', 'fs', 'middle') + t(389, 316, 'USB \u00b7 one line of JSON', 'fq', 'middle');
-  h += link('fl-rec', 'M470 370H312', 'fm') + t(391, 362, '3 signed receipt', 'fs', 'middle') + t(391, 386, 'USB', 'fq', 'middle');
-  h += link('fl-sub', 'M175 226V144', 'fm') + t(186, 182, '4 signed transfer', 'fs') + t(186, 197, 'internet \u00b7 transferApproved', 'fq');
+  h += link('fl-req', 'M310 300H468', 'fm') + t(389, 292, '1 The computer asks', 'fn s1', 'middle') + t(389, 316, 'by USB', 'fq', 'middle');
+  h += link('fl-rec', 'M470 370H312', 'fm') + t(391, 362, 'signed answer', 'fs', 'middle') + t(391, 386, 'by USB', 'fq', 'middle');
+  h += link('fl-sub', 'M175 226V144', 'fm') + t(186, 182, '4 The register checks', 'fn s4') + t(186, 197, 'over the internet', 'fq');
   h += `<g id="fdots"></g></svg>`;
   host.innerHTML = h;
-  const svg = host.querySelector('svg'), mirror = svg.querySelector('canvas'), mctx = mirror.getContext('2d');
-  mctx.imageSmoothingEnabled = false;   // drawn at 2x, then scaled down by the browser
+  const svg = host.querySelector('svg'), flcd = svg.querySelector('#flcd');
   svg.querySelectorAll('.fk').forEach(k => {
     k.addEventListener('pointerdown', e => { e.preventDefault(); keyDown(k.dataset.key); });
   });
@@ -737,7 +736,7 @@ function buildFlow(host){
   }
   const STEP_LINK = {request:'req', receipt:'rec', submit:'sub'};
   return {
-    screen(){ mctx.drawImage(LCD, 0, 0, 480, 640); },
+    screen(){ const u = LCD.toDataURL(); flcd.setAttribute('href', u); flcd.setAttributeNS('http://www.w3.org/1999/xlink', 'href', u); },
     flow(f){
       const [a, b] = computerLines(f);
       svg.querySelector('#fpc1').textContent = a; svg.querySelector('#fpc2').textContent = b;
@@ -1142,7 +1141,7 @@ async function build3D(canvas){
 
 const stage = $('#stage'), v3b = $('#v3'), v2b = $('#v2'), vfb = $('#vf');
 function webgl(){ try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; } }
-const INFO = {'3d':'Hover or tap a wire, a label or a key. The labels light up as the transfer moves.', 'flow':'Each step lights up as the transfer moves. Use the keys here or on the right.', '2d':'Hover or tap a wire to see where it goes and what it does.'};
+const INFO = {'3d':'', 'flow':'', '2d':''};
 function setView(v){
   current = v;
   stage.classList.toggle('v2', v === '2d'); stage.classList.toggle('vf', v === 'flow');
