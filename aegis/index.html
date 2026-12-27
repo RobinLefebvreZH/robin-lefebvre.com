@@ -161,7 +161,7 @@
         </div>
       </div>
       <div class="stage" id="stage">
-        <canvas id="gl" aria-label="3D model of AEGIS: a laptop joined by USB to the Pico 2, with the screen board, the ESP32 and two keys joined by 21 wires. " role="img"></canvas>
+        <canvas id="gl" aria-label="3D model of AEGIS: a laptop joined by USB to the Pico 2, with the screen board and two keys joined by 17 wires." role="img"></canvas>
         <div class="bubs" id="bubs" aria-hidden="true"></div>
         <div class="sch" id="sch"></div>
         <div class="flw" id="flw"></div>
@@ -233,7 +233,6 @@ const PICO = {1:'GP0',2:'GP1',3:'GND',4:'GP2',5:'GP3',6:'GP4',7:'GP5',8:'GND',9:
   26:'GP20',27:'GP21',28:'GND',29:'GP22',30:'RUN',31:'GP26',32:'GP27',33:'AGND',34:'GP28',35:'ADC_VREF',36:'3V3',
   37:'3V3_EN',38:'GND',39:'VSYS',40:'VBUS'};
 const TOUCH = 'Wired, but nothing is approved by touch.';
-const ESPN = 'Wired, but the firmware does not use the ESP32.';
 // [number, group, part, pin on part, Pico physical pin, colour, purpose]
 const W = [
   [1,'screen','screen','VCC',36,'#d7261e','Power for the screen, 3.3 volts.'],
@@ -249,17 +248,13 @@ const W = [
   [11,'touch','screen','T_CS',27,'#b0174a','Touch layer, chip select. ' + TOUCH],
   [12,'touch','screen','T_DO',16,'#8d45ad','Touch layer, data out. ' + TOUCH],
   [13,'touch','screen','T_IRQ',29,'#12837f','Touch layer, signals a touch. ' + TOUCH],
-  [14,'esp32','esp32','VIN',40,'#d7261e','5 volts from the Pico\u2019s USB to the ESP32. ' + ESPN + ' Never plug in the ESP32\u2019s own USB while this wire is connected.'],
-  [15,'esp32','esp32','GND',8,'#1d1d1d','Ground for the ESP32. ' + ESPN],
-  [16,'esp32','esp32','D16',6,'#c9a227','Serial line between the two boards. ' + ESPN],
-  [17,'esp32','esp32','D17',7,'#2c8c43','Serial line between the two boards. ' + ESPN],
-  [18,'buttons','approve','one leg',19,'#2c8c43','Approve key. Holding it connects GP14 to ground; after 1.5 s the device signs.'],
-  [19,'buttons','reject','one leg',17,'#2363c4','Reject key. Pressing it connects GP13 to ground. Reject always wins.'],
-  [20,'buttons','approve','other leg',18,'#1d1d1d','Approve key, other leg, to ground.'],
-  [21,'buttons','reject','other leg',13,'#1d1d1d','Reject key, other leg, to ground.'],
+  [14,'buttons','approve','one leg',19,'#2c8c43','Approve key. Holding it connects GP14 to ground; after 1.5 s the device signs.'],
+  [15,'buttons','reject','one leg',17,'#2363c4','Reject key. Pressing it connects GP13 to ground. Reject always wins.'],
+  [16,'buttons','approve','other leg',18,'#1d1d1d','Approve key, other leg, to ground.'],
+  [17,'buttons','reject','other leg',13,'#1d1d1d','Reject key, other leg, to ground.'],
 ].map(([id,group,part,pin,pico,color,purpose]) => ({id,group,part,pin,pico,color,purpose}));
 const WIRE = Object.fromEntries(W.map(w => [w.id, w]));
-const PART = {screen:'Screen', esp32:'ESP32', approve:'Approve key', reject:'Reject key'};
+const PART = {screen:'Screen', approve:'Approve key', reject:'Reject key'};
 const SPI = [4,6,7,9];
 
 function describe(w){
@@ -502,7 +497,7 @@ function keyDown(which){
   keys[which] = true;
   $(which === 'approve' ? '#ka' : '#kr').classList.add('down');
   views().forEach(v => v.key(which, true));
-  pulseKey(which === 'approve' ? 18 : 19, which === 'approve' ? 3 : 1);
+  pulseKey(which === 'approve' ? 14 : 15, which === 'approve' ? 3 : 1);
   if (dev.state === 'result') goHome();
 }
 function keyUp(which){
@@ -551,9 +546,7 @@ function build2D(host){
     8:[L(15),[288,350],[288,520],[476,520],[476,510],[568,510]],
     10:[L(14),[280,330],[280,540],[484,540],[484,530],[568,530]],
     2:[L(12),[272,290],[272,560],[492,560],[492,550],[568,550]],
-    14:[[242,150],[256,150],[256,28],[470,28],[470,70],R(40)],
-    16:[[242,170],L(6)], 17:[[242,190],L(7)], 15:[[242,210],L(8)],
-    21:[[242,310],L(13)], 19:[[242,390],L(17)], 20:[[242,410],L(18)], 18:[[242,430],L(19)],
+    17:[[242,310],L(13)], 15:[[242,390],L(17)], 16:[[242,410],L(18)], 14:[[242,430],L(19)],
   };
   const d = pts => { // orthogonal path with small rounded corners
     let s = `M${pts[0][0]} ${pts[0][1]}`;
@@ -590,13 +583,6 @@ function build2D(host){
     h += `<text class="pn" x="586" y="${y + 3}">${i} ${name}</text>`;
   }
   h += `<text class="pd" x="560" y="573" text-anchor="end">empty</text>`;
-  // ESP32
-  h += `<text class="ti" x="146" y="108" text-anchor="middle">ESP32 \u00b7 NOT USED</text>`;
-  h += `<rect x="60" y="120" width="170" height="110" rx="4" fill="#1d1d1d"/><rect x="72" y="132" width="70" height="56" rx="2" fill="#bdbdbd"/>`;
-  for (const [name, y] of [['VIN',150],['D16',170],['D17',190],['GND',210]]){
-    h += `<line x1="230" y1="${y}" x2="242" y2="${y}" stroke="#c9a227" stroke-width="2"/><text class="pn" x="224" y="${y + 3}" text-anchor="end">${name}</text>`;
-  }
-  h += `<text class="pd" x="72" y="222" style="fill:#8a8a8a">26 more pins, not wired</text>`;
   // keys
   const key = (name, y0, hgt, legs) => {
     let s = `<g class="k" data-key="${name.toLowerCase()}"><rect class="cap" x="170" y="${y0}" width="60" height="${hgt}" rx="3" fill="#fff" stroke="#bdbdbd"/>`;
@@ -845,29 +831,6 @@ async function build3D(canvas){
   box(35.6, 2.5, 2.54, BLACK, 0, 2.85, 40.5, scr);
   pins(14, SCREEN_PINS.map((_, k) => scrPin(k + 1)), 10.1, scr);
 
-  // ---- ESP32 30-pin: 52 x 28 mm, antenna at +X. Front row = right column, back row = left column.
-  const esp = new T.Group(); esp.position.set(8, 0, -54); scene.add(esp);
-  const RIGHT = ['D23','D22','TX0','RX0','D21','D19','D18','D5','D17','D16','D4','D2','D15','GND','3V3'];
-  const LEFT = ['EN','VP','VN','D34','D35','D32','D33','D25','D26','D27','D14','D12','D13','GND','VIN'];
-  const espPin = name => { if (name === 'GND' || name === 'VIN') return [17.78 - LEFT.indexOf(name) * 2.54, -11.43];
-    return [17.78 - RIGHT.indexOf(name) * 2.54, 11.43]; };
-  const eb = board(52, 1.6, 28, 0x161616, x => {
-    x.fillStyle = '#1b1b1b'; x.fillRect(0, 0, 52, 28);
-    for (const [cx, cy] of [[2.4, 2.4], [49.6, 2.4], [2.4, 25.6], [49.6, 25.6]]) hole(x, cx, cy, 1.25);
-    RIGHT.forEach((n, k) => { const cx = 26 + 17.78 - k * 2.54; x.fillStyle = '#d4af37'; x.beginPath(); x.arc(cx, 14 + 11.43, .9, 0, 7); x.fill(); silk(x, n, cx, 14 + 9.1, .78, -Math.PI / 2, '#ddd', 'right'); });
-    LEFT.forEach((n, k) => { const cx = 26 + 17.78 - k * 2.54; x.fillStyle = '#d4af37'; x.beginPath(); x.arc(cx, 14 - 11.43, .9, 0, 7); x.fill(); silk(x, n, cx, 14 - 9.1, .78, -Math.PI / 2, '#ddd', 'left'); });
-    silk(x, 'ESP32', 16, 14, 2, 0, '#eee'); silk(x, 'wired, not used', 16, 17, .9, 0, '#aaa');
-  });
-  eb.position.y = .8; esp.add(eb); solids.push(eb);
-  for (const z of [11.43, -11.43]) pinRow(38.1, 1.2, 4.1, 10.1, 0, z, esp);
-  box(17.8, 2.8, 16, MET, 9.5, 3, 0, esp);
-  box(6, .8, 18, mat(0x2a2a2a), 22, 2, 0, esp);
-  box(5.6, 2.7, 7.6, MET, -23.6, 2.95, 0, esp);
-  box(4.5, 1, 4.5, BLACK, -11, 2.1, 0, esp);
-  for (const z of [6.5, -6.5]) { box(3.4, 1.2, 3.4, MET, -19.5, 2.2, z, esp); box(1.6, .7, 1.6, BLACK, -19.5, 3.1, z, esp); }
-  for (const z of [11.43, -11.43]) box(38.1, 2.5, 2.54, BLACK, 0, 2.85, z, esp);
-  pins(30, [...RIGHT.map(espPin), ...LEFT.map((n, k) => [17.78 - k * 2.54, -11.43])], 10.1, esp);
-
   // ---- two 12 x 12 mm keys. Legs on the +X and -X sides; the wires use two diagonal legs.
   const keyMeshes = {}, keyGroups = {};
   function makeKey(name, x0, z0){
@@ -892,7 +855,7 @@ async function build3D(canvas){
     const sp = new T.Sprite(new T.SpriteMaterial({map:t, transparent:true, depthWrite:false}));
     sp.scale.set(size * c.width / c.height, size, 1); sp.position.set(x, y, z); scene.add(sp);
   }
-  label('Pico 2', -4, 3, 21); label('ESP32 (wired, not used)', 66, 3, -54);
+  label('Pico 2', -4, 3, 21);
   // the desk
   const deskTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const q = c.getContext('2d');
     const g = q.createRadialGradient(128, 128, 20, 128, 128, 128); g.addColorStop(0, '#f3f3f3'); g.addColorStop(.6, '#f6f6f6'); g.addColorStop(1, '#ffffff');
@@ -927,9 +890,7 @@ async function build3D(canvas){
   // lanes on the desk: pin 1 of the screen runs outermost so the ribbon never crosses itself;
   // the key wires run on their own lanes between the keys and the ribbon
   const laneOf = w => 49 + (screenWires.length - 1 - screenWires.indexOf(w)) * 1.75;
-  const KEY_LANE = {21:38, 19:40.5, 20:43, 18:45.5};
-  // ESP32 wires cross over the Pico at their own heights
-  const ESP_H = {14:26, 16:30, 17:34, 15:38};
+  const KEY_LANE = {17:38, 15:40.5, 16:43, 14:45.5};
   function route(w){
     const [px, pz] = picoPin(w.pico), back = pz < 0;
     housing(pico, px, 3.5, pz, w.id);
@@ -946,12 +907,6 @@ async function build3D(canvas){
       const rx = blocked ? px - 1.6 : px;
       return cable([s0, s0.clone().addScaledVector(SCR_OUT, 6), V(x0, .8, lane), V(rx, .8, lane), V(rx, H, lane),
                     ...(blocked ? [V(px, H, lane - 3)] : []), V(px, H, pz), top], 7);
-    }
-    if (w.part === 'esp32'){
-      const [ex, ez] = espPin(w.pin), x0 = esp.position.x + ex, z0 = esp.position.z + ez, h = ESP_H[w.id];
-      housing(esp, ex, 4.1, ez, w.id);
-      const s0 = V(x0, 4.1 + HOUSING, z0);
-      return cable([s0, V(x0, h, z0), V(px, h, z0 + (w.id === 15 ? 9 : 0)), V(px, h, pz), top], 6);
     }
     const k = w.part === 'approve' ? KEYS.approve : KEYS.reject;
     const signal = w.pin === 'one leg', sx = signal ? 1 : -1, sz = signal ? -4.5 : 4.5;
