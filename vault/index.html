@@ -563,8 +563,8 @@ function buildFlow(host){
   h += T(390, 276, 'Shows what is really signed:', 's', 'middle') + T(390, 296, '\u2014', 'b', 'middle', 'fwhat') + T(390, 316, '', 's', 'middle', 'fverdict');
   // the network
   h += `<rect class="box" id="b-net" x="570" y="96" width="180" height="236"/>` + T(584, 118, 'NETWORK', 'k');
-  h += `<g fill="none" stroke="#bdbdbd" stroke-width="1.4"><rect x="605" y="146" width="30" height="30" rx="3"/><rect x="645" y="146" width="30" height="30" rx="3"/><rect x="685" y="146" width="30" height="30" rx="3"/><path d="M635 161h10M675 161h10"/></g>`;
-  h += T(660, 212, 'Sepolia', 'b', 'middle', 'fnet') + T(660, 232, 'Ethereum test network', 's', 'middle', 'fnets') + T(660, 276, 'Waiting', 's', 'middle', 'fstat');
+  h += `<image id="fnetlogo" x="642" y="140" width="36" height="40" href="img/apps/ethereum.png"/><g id="fcubes" fill="none" stroke="#bdbdbd" stroke-width="1.4"><rect x="605" y="146" width="30" height="30" rx="3"/><rect x="645" y="146" width="30" height="30" rx="3"/><rect x="685" y="146" width="30" height="30" rx="3"/><path d="M635 161h10M675 161h10"/></g>`;
+  h += T(660, 212, 'Sepolia', 'b', 'middle', 'fnet') + T(660, 232, 'Ethereum test network', 's', 'middle', 'fnets') + T(660, 276, 'Waiting', 's', 'middle', 'fstat') + `<g id="fscan" style="display:none"><image x="603" y="290" width="16" height="16" href="img/apps/etherscan.png"/>` + T(624, 302, 'On Sepolia Etherscan', 'q') + `</g>`;
   // links
   h += `<path class="ln" id="l-req" d="M210 180H298" marker-end="url(#ar)"/>` + T(255, 172, 'request', 'lb', 'middle', 't-req');
   h += `<path class="ln" id="l-ans" d="M300 240H212" marker-end="url(#ar)"/>` + T(255, 256, 'signature', 'lb', 'middle', 't-ans');
@@ -597,6 +597,7 @@ function buildFlow(host){
   function scene(k){
     const s = SCEN[k] || SCEN.eth, viaQR = ch === 'qr';
     const own = s.qrApps && !viaQR;          // MetaMask and Rabby link QR wallets only
+    const eth = s.net !== 'Bitcoin testnet'; q('fnetlogo').style.display = eth ? '' : 'none'; q('fcubes').style.display = eth ? 'none' : ''; q('fscan').style.display = 'none';
     set('fsay', s.say); set('fapp', own ? 'VAULT app' : s.app); set('fapps', s.bad && k === 'evil' ? 'changes the receiver' : 'prepares the transfer');
     q('fqr').style.display = q('fqrl').style.display = s.also && !own ? '' : 'none';
     const lg = q('flogo'); if (s.logo && !own){ lg.setAttribute('href', 'img/apps/' + s.logo); lg.style.display = ''; } else lg.style.display = 'none';
@@ -621,7 +622,7 @@ function buildFlow(host){
         steps(3, 3); boxes('vault'); links('ans'); travel('l-ans'); set('fverdict', 'Signed on VAULT.');
         later(() => { const multi = lastReq === 'issue';
           steps(4, 4); boxes('net'); links('net'); travel('l-net');
-          set('fstat', multi ? 'Waits for Director B' : 'Recorded in the next block'); q('fstat').setAttribute('class', multi ? 's' : 's grn'); }, 900);
+          set('fstat', multi ? 'Waits for Director B' : 'Recorded in the next block'); if (!multi && SCEN[lastReq] && SCEN[lastReq].net !== 'Bitcoin testnet') q('fscan').style.display = ''; q('fstat').setAttribute('class', multi ? 's' : 's grn'); }, 900);
         later(() => { if (lastReq !== 'issue') steps(-1, 5); links(null); }, 2200);
       } else if (step === 'refused'){
         steps(-1, 2, 2); boxes('vault'); links(null); set('fverdict', 'Refused. Nothing was signed.');
@@ -701,7 +702,7 @@ function render(){const r=S.req,a=acct();let h='';
  case 'off':h='';break;
  case 'wiped':h=`<div class="ctr"><div class="seal bad">!</div><h2>Keys erased</h2><p>${esc(S.why)}</p><p>Restore from your backup shares.</p></div><button class="btn" data-a="fresh">Set up again</button>`;break;
  case 'boot':h=`${top('Starting')}<div class="ctr"><div class="mark" style="font-size:16px">VAULT</div><p id="bt">Checking firmware signature</p><div class="bar"><i id="bb"></i></div></div>`;break;
- case 'genuine':h=`${top('Verified')}<div class="ctr"><div class="seal">\u2713</div><h2>Genuine VAULT</h2><p>Firmware and the secure chip verified.</p><p style="font-size:12.5px">If this check fails, do not use the device.</p></div><button class="btn" data-a="topin">Continue</button>`;break;
+ 
  case 'welcome':h=`${top('New device')}<div class="ctr"><h2>Welcome to VAULT</h2><p>Create a new wallet, or restore one from your backup shares.</p></div><div class="choice"><button class="g" data-a="create">Create a new wallet</button><button class="g" data-a="restore">Restore from shares</button></div>`;break;
  case 'setpin':case 'setpin2':case 'pin':{const wait=S.scr==='pin'&&S.wait>Date.now(),title=S.scr==='setpin'?'Choose a PIN':S.scr==='setpin2'?'Repeat the PIN':'Enter PIN',sub=S.scr==='pin'?(wait?`<span class="warn">Wrong PIN. Wait ${Math.ceil((S.wait-Date.now())/1000)} s.</span>`:'The keys move after every digit.'):'Four digits. The keys move after every digit.';
   h=`${top(S.scr==='pin'?(S.fails?`${MAX-S.fails} tries left`:'Locked'):'Setup')}<h2>${title}</h2><p>${sub}</p><div class="dots">${[0,1,2,3].map(i=>`<i class="${i<S.pin.length?'on':''}"></i>`).join('')}</div><div class="pad">${S.pad.slice(0,9).map(d=>`<button class="g" data-d="${d}"${wait?' disabled':''}>${d}</button>`).join('')}<button class="g" data-a="del" aria-label="delete">\u232b</button><button class="g" data-d="${S.pad[9]}"${wait?' disabled':''}>${S.pad[9]}</button><button class="g" data-a="clr" aria-label="clear">C</button></div>`;break}
@@ -737,7 +738,7 @@ function render(){const r=S.req,a=acct();let h='';
 function go(s){clear();if(s==='home')S.unlocked=true;S.scr=s;render()}
 function progress(steps,ms,done,label){let i=0;const tick=()=>{const bb=$('bb'),pr=$('pr');if(!bb){clear();return}i++;bb.style.width=Math.min(100,i/steps*100)+'%';if(pr&&label)pr.textContent=label(i);if(i>=steps){clear();later(done,250)}};every(tick,ms)}
 function boot(){S.unlocked=false;S.req=null;S.pendingBoard=false;go('boot');const st=['Checking firmware signature','Checking TROPIC01','Checking the camera and NFC tag','Checking the case switch'];let i=0;
- every(()=>{const bt=$('bt'),bb=$('bb');if(!bt){clear();return}i++;bb.style.width=(i/st.length*100)+'%';if(i<st.length)bt.textContent=st[i];else{clear();later(()=>go(S.setup===false?'welcome':'genuine'),300)}},600)}
+ every(()=>{const bt=$('bt'),bb=$('bb');if(!bt){clear();return}i++;bb.style.width=(i/st.length*100)+'%';if(i<st.length)bt.textContent=st[i];else{clear();later(()=>S.setup===false?go('welcome'):toPin(),300)}},600)}
 function toPin(){S.unlocked=false;S.pin='';shuffle();go('pin')}
 function wipe(why){S.unlocked=false;S.why=why;S.pin='';go('wiped')}
 function makeShares(){const p=()=>Array.from({length:12},()=>WL[Math.floor(Math.random()*WL.length)]);S.shares=[p(),p(),p()];S.share=0}
