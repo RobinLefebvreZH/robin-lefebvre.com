@@ -532,9 +532,9 @@ const SCEN = {
   evil:{say:'A hacked computer swaps the receiver of your transfer', app:'Hacked app', net:'Share register', netSub:'smart contract on Sepolia', what:'10 shares to 0x7f3e\u2026c41d', bad:true},
   big:{say:'The app asks to send 500 shares, but you hold 120', app:'Share register app', net:'Share register', netSub:'smart contract on Sepolia', what:'500 of your 120 shares', bad:true},
   gm:{say:'Vote on three items at the annual general meeting', app:'Meeting app', net:'Vote register', netSub:'smart contract on Sepolia', what:'3 votes, signed together'},
-  issue:{say:'The board issues 1,000 new shares: 2 of 3 directors sign', app:'Board app', net:'Share register', netSub:'waits for the second director', what:'1,000 new shares'},
-  eth:{say:'Pay 0.10 test ETH from MetaMask', app:'MetaMask', net:'Sepolia', netSub:'Ethereum test network', what:'0.10 ETH to 0x1C5b\u20269e02', qrApps:true},
-  btc:{say:'Send 0.002 test BTC to a friend', app:'Bitcoin wallet app', net:'Bitcoin testnet', netSub:'test network', what:'0.002 BTC to tb1q7x\u2026k4m9'},
+  issue:{say:'The board issues 1,000 new shares from its Safe: 2 of 3 directors sign', app:'Safe', logo:'safe.png', net:'Share register', netSub:'Safe multisig on Sepolia', what:'1,000 new shares', qrApps:'Safe signs through MetaMask, so by QR.'},
+  eth:{say:'Pay 0.10 test ETH from MetaMask', app:'MetaMask', logo:'metamask.png', net:'Sepolia', netSub:'Ethereum test network', what:'0.10 ETH to 0x1C5b\u20269e02', qrApps:'MetaMask links VAULT by QR only.', also:true},
+  btc:{say:'Send 0.002 test BTC from Sparrow', app:'Sparrow', logo:'sparrow.png', qrApps:'Sparrow links VAULT by QR here.', net:'Bitcoin testnet', netSub:'test network', what:'0.002 BTC to tb1q7x\u2026k4m9'},
 };
 const CHL = {usb:'USB cable', qr:'animated QR code', nfc:'NFC tap'};
 let lastReq = null;
@@ -554,8 +554,8 @@ function buildFlow(host){
   // the app
   h += `<rect class="box" id="b-app" x="30" y="96" width="180" height="236"/>` + T(44, 118, 'APP', 'k');
   h += `<rect x="44" y="134" width="152" height="96" rx="4" fill="#f6f6f6" stroke="#e4e4e4"/>`;
-  h += T(120, 174, 'MetaMask', 'b', 'middle', 'fapp') + T(120, 194, 'prepares the transfer', 's', 'middle', 'fapps');
-  h += T(44, 256, 'Holds no key, only asks.', 's') + T(44, 280, 'Links QR wallets:', 'q', 'start', 'fqrl') + T(44, 296, 'MetaMask, Rabby (ERC-4527)', 'q', 'start', 'fqr');
+  h += `<image id="flogo" x="104" y="144" width="32" height="32" href="img/apps/metamask.png"/>` + T(120, 196, 'MetaMask', 'b', 'middle', 'fapp') + T(120, 214, 'prepares the transfer', 's', 'middle', 'fapps');
+  h += T(44, 256, 'Holds no key, only asks.', 's') + T(44, 280, 'Also works with', 'q', 'start', 'fqrl') + `<g id="fqr"><image x="132" y="268" width="16" height="16" href="img/apps/rabby.svg"/>` + T(152, 280, 'Rabby', 'q') + `</g>`;
   h += T(44, 316, '', 'q red', 'start', 'fnote');
   // VAULT
   h += `<rect class="box" id="b-vault" x="300" y="96" width="180" height="236"/>` + T(314, 118, 'VAULT', 'k');
@@ -598,8 +598,10 @@ function buildFlow(host){
     const s = SCEN[k] || SCEN.eth, viaQR = ch === 'qr';
     const own = s.qrApps && !viaQR;          // MetaMask and Rabby link QR wallets only
     set('fsay', s.say); set('fapp', own ? 'VAULT app' : s.app); set('fapps', s.bad && k === 'evil' ? 'changes the receiver' : 'prepares the transfer');
-    q('fqr').style.display = q('fqrl').style.display = s.qrApps ? '' : 'none';
-    set('fnote', own ? 'MetaMask links VAULT by QR only.' : '');
+    q('fqr').style.display = q('fqrl').style.display = s.also && !own ? '' : 'none';
+    const lg = q('flogo'); if (s.logo && !own){ lg.setAttribute('href', 'img/apps/' + s.logo); lg.style.display = ''; } else lg.style.display = 'none';
+    set('fnote', own ? s.qrApps : '');
+    const has = s.logo && !own; q('fapp').setAttribute('y', has ? 196 : 178); q('fapps').setAttribute('y', has ? 214 : 198);
     set('fnet', s.net); set('fnets', s.netSub); set('fwhat', s.what); set('fverdict', ''); set('fstat', 'Waiting'); q('fstat').setAttribute('class', 's'); q('fverdict').setAttribute('class', 's');
     q('fwhat').setAttribute('class', s.bad ? 'b red' : 'b');
   }
