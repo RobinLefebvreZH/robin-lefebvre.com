@@ -26,13 +26,14 @@
   h2{font-size:10px;font-weight:400;text-transform:uppercase;letter-spacing:.22em;color:var(--quiet);margin:72px 0 24px}
 
   .lab{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:28px;align-items:start}
+  .lab>aside{padding-top:83px}
   .bar{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;margin-bottom:12px}
   .seg{display:flex;gap:2px;border:1px solid var(--line);padding:2px}
   .seg button{padding:4px 10px;color:var(--quiet);font-size:11px}
   .seg button[aria-pressed="true"]{color:var(--ink);background:#f3f3f3}
   .seg button:hover{color:var(--ink)}
   .seg button:disabled{opacity:.4;cursor:not-allowed}
-  .stage{position:relative;border:1px solid var(--line);height:clamp(340px,58vh,580px);overflow:hidden;background:#fff}
+  .stage{position:relative;border:1px solid var(--line);height:540px;overflow:hidden;background:#fff}
   .stage canvas#gl{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
   .stage canvas#gl:active{cursor:grabbing}
   .stage .sch,.stage .flw{position:absolute;inset:0;overflow:auto;display:none;-webkit-overflow-scrolling:touch}
@@ -71,10 +72,12 @@
   .ctl .k{font-size:10px;text-transform:uppercase;letter-spacing:.18em;color:var(--quiet);margin:0 0 8px}
   .ctl .seg{margin-bottom:16px}.ctl .seg button{flex:1}
   .reqs{border-top:1px solid var(--line);margin-bottom:18px}
-  .reqs button{display:flex;justify-content:space-between;align-items:baseline;gap:10px;width:100%;padding:8px 2px;border-bottom:1px solid var(--line);text-align:left;font-size:11.5px;color:var(--ink)}
+  .reqs button{display:flex;justify-content:space-between;align-items:center;min-height:36px;gap:10px;width:100%;padding:8px 2px;border-bottom:1px solid var(--line);text-align:left;font-size:11.5px;color:var(--ink)}
   .reqs button small{color:var(--quiet);font-size:10.5px;white-space:nowrap}
   .reqs button:hover span{text-decoration:underline;text-underline-offset:3px}
   .reqs #cosign{font-weight:500}
+  .reqs span{display:inline-flex;align-items:center;gap:7px}
+  .coin{width:14px;height:14px;flex:none}
   .devacts{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:12px}
   .devacts button{border:1px solid var(--line);padding:8px;font-size:11.5px;text-align:center}
   .devacts button:hover{border-color:var(--ink)}
@@ -84,9 +87,10 @@
   .ctl .pins{color:var(--quiet);font-size:10.5px;line-height:1.5}
   .ctl .pins b{color:var(--ink);font-weight:500}
 
-  .stats{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+  .stats{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
   .stat{border:1px solid var(--line);padding:16px 16px 14px}
-  .stat b{display:block;font-size:20px;font-weight:400;letter-spacing:.02em;margin-bottom:6px}
+  .stat img{display:block;width:100%;height:84px;object-fit:contain;margin:0 0 14px}
+  .stat b{display:block;font-size:17px;font-weight:400;letter-spacing:.02em;margin-bottom:6px}
   .stat span{color:var(--mid);font-size:11px;line-height:1.5;display:block}
   .sale{margin-top:28px;max-width:640px;color:var(--mid)}
   .sale a{color:var(--ink)}
@@ -94,7 +98,8 @@
 
   @media (max-width:900px){
     .lab{grid-template-columns:1fr}
-    .stats{grid-template-columns:1fr 1fr}
+    .lab>aside{padding-top:0}
+    .stats{grid-template-columns:1fr 1fr 1fr}
     .flow{grid-template-columns:1fr 1fr}
     aside{max-width:290px;margin:0 auto}
   }
@@ -207,7 +212,7 @@
     <li class="c3"><b>3 You decide</b><span>Hold to sign or cancel. The key never leaves the secure chip.</span></li>
     <li class="c4"><b>4 The answer goes back</b><span>Signed, by the same channel the request came in.</span></li>
   </ol>
-  <p class="usb">VAULT has no network of its own. Prototype in progress: a Raspberry Pi Pico 2, a TROPIC01 secure chip, an NFC tag, a small camera for QR codes and a 2.8 inch touchscreen, in a 3D-printed case. The screens below are simulated; the hardware has not been tested yet.</p>
+  <p class="usb">VAULT has no network of its own. Prototype in progress: a Raspberry Pi Pico 2, a TROPIC01 secure chip, an NFC tag, a small camera for QR codes and a 2.8 inch touchscreen, in a 3D-printed case.</p>
 
   <div class="lab">
     <div>
@@ -230,7 +235,6 @@
         <p class="hint" id="hint">Drag to rotate, scroll or pinch to zoom.</p>
         <p class="loading" id="loading">Loading the 3D model</p>
       </div>
-      <p class="info" id="info" aria-live="polite"></p>
     </div>
 
     <aside aria-label="VAULT and the computer">
@@ -247,28 +251,21 @@
           <button type="button" data-req="gm"><span>General meeting</span><small>3 votes</small></button>
           <button type="button" data-req="issue"><span>Issue 1,000 shares</span><small>board, 2 of 3</small></button>
           <button type="button" id="cosign" hidden><span>Director B signs</span><small>second signature</small></button>
-          <button type="button" data-req="eth"><span>Send 0.10 ETH</span><small>Sepolia test</small></button>
-          <button type="button" data-req="btc"><span>Send 0.002 BTC</span><small>testnet</small></button>
+          <button type="button" data-req="eth"><span><svg class="coin" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" fill="#627eea"/><path d="M8 2.6v4.1l3.4 1.5z" fill="#fff" fill-opacity=".6"/><path d="M8 2.6 4.6 8.2 8 6.7z" fill="#fff"/><path d="M8 10.9v2.5l3.4-4.7z" fill="#fff" fill-opacity=".6"/><path d="M8 13.4v-2.5L4.6 8.7z" fill="#fff"/><path d="M8 10.2l3.4-2L8 6.7z" fill="#fff" fill-opacity=".2"/><path d="M4.6 8.2 8 10.2V6.7z" fill="#fff" fill-opacity=".6"/></svg>Send 0.10 ETH</span><small>Sepolia test</small></button>
+          <button type="button" data-req="btc"><span><svg class="coin" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" fill="#f7931a"/><text x="8" y="11.6" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fff" font-family="Helvetica,Arial,sans-serif">₿</text></svg>Send 0.002 BTC</span><small>testnet</small></button>
         </div>
-        <p class="k">The device</p>
-        <div class="devacts">
-          <button type="button" id="power">Power on</button>
-          <button type="button" id="fresh">New device</button>
-          <button type="button" id="lock">Lock</button>
-          <button type="button" id="tamper" class="red">Open the case</button>
-        </div>
-        <p class="pins">Any 4-digit PIN unlocks the demo. Opening the case erases the key.</p>
       </div>
     </aside>
   </div>
 
   <h2>Inside</h2>
   <div class="stats">
-    <div class="stat"><b>Pico 2</b><span>RP2350 main chip, with no radio: offline by design</span></div>
-    <div class="stat"><b>TROPIC01</b><span>open, auditable secure chip that keeps the key</span></div>
-    <div class="stat"><b>ST25DV64KC</b><span>NFC tag: the phone writes the request, the Pico reads it</span></div>
-    <div class="stat"><b>HM01B0</b><span>320 × 320 camera for QR codes, decoded on the Pico</span></div>
-    <div class="stat"><b>15.5 mm</b><span>3D-printed case, 56 × 92 mm, about 63 g with the boards</span></div>
+    <div class="stat"><img src="img/screen.png" alt="" width="160" height="96" loading="lazy" decoding="async"><b>2.8 in</b><span>touchscreen, 240 × 320, ILI9341 driver</span></div>
+    <div class="stat"><img src="img/pico.png" alt="" width="160" height="96" loading="lazy" decoding="async"><b>Pico 2</b><span>RP2350 main chip, with no radio: offline by design</span></div>
+    <div class="stat"><img src="img/tropic.png" alt="" width="160" height="96" loading="lazy" decoding="async"><b>TROPIC01</b><span>open, auditable secure chip that keeps the key</span></div>
+    <div class="stat"><img src="img/nfc.png" alt="" width="160" height="96" loading="lazy" decoding="async"><b>ST25DV64KC</b><span>NFC tag: the phone writes the request, the Pico reads it</span></div>
+    <div class="stat"><img src="img/camera.png" alt="" width="160" height="96" loading="lazy" decoding="async"><b>HM01B0</b><span>320 × 320 camera for QR codes, decoded on the Pico</span></div>
+    <div class="stat"><img src="img/case.png" alt="" width="160" height="96" loading="lazy" decoding="async"><b>15.5 mm</b><span>3D-printed case, 56 × 92 mm, about 63 g with the boards</span></div>
   </div>
 
   <p class="sale">Curious to try one or build your own? <a href="/#contact">Write to me</a>.</p>
@@ -359,7 +356,6 @@ const PARTINFO = {
 const active = () => hover ?? locked;
 function refresh(){
   const id = active();
-  $('#info').innerHTML = id ? describe(WIRE[id]) : partHover ? PARTINFO[partHover] : INFO[current];
   views().forEach(v => v.highlight && v.highlight(id));
 }
 function setHover(id){ hover = id; refresh(); }
@@ -529,55 +525,106 @@ function mirror(){
   }
 }
 
-/* ------------------------------------------------------------------ flow view */
+/* ------------------------------------------------------------------ flow view: one real task, five steps */
+
+const SCEN = {
+  ok:{say:'Send 10 shares of Muster Immobilien AG to Holder B', app:'Share register app', net:'Share register', netSub:'smart contract on Sepolia', what:'10 shares to Holder B'},
+  evil:{say:'A hacked computer swaps the receiver of your transfer', app:'Hacked app', net:'Share register', netSub:'smart contract on Sepolia', what:'10 shares to 0x7f3e\u2026c41d', bad:true},
+  big:{say:'The app asks to send 500 shares, but you hold 120', app:'Share register app', net:'Share register', netSub:'smart contract on Sepolia', what:'500 of your 120 shares', bad:true},
+  gm:{say:'Vote on three items at the annual general meeting', app:'Meeting app', net:'Vote register', netSub:'smart contract on Sepolia', what:'3 votes, signed together'},
+  issue:{say:'The board issues 1,000 new shares: 2 of 3 directors sign', app:'Board app', net:'Share register', netSub:'waits for the second director', what:'1,000 new shares'},
+  eth:{say:'Pay 0.10 test ETH from MetaMask', app:'MetaMask', net:'Sepolia', netSub:'Ethereum test network', what:'0.10 ETH to 0x1C5b\u20269e02', qrApps:true},
+  btc:{say:'Send 0.002 test BTC to a friend', app:'Bitcoin wallet app', net:'Bitcoin testnet', netSub:'test network', what:'0.002 BTC to tb1q7x\u2026k4m9'},
+};
+const CHL = {usb:'USB cable', qr:'animated QR code', nfc:'NFC tap'};
+let lastReq = null;
 
 function buildFlow(host){
-  const t = (x, y, s, cls, a = 'start') => `<text class="${cls}" x="${x}" y="${y}" text-anchor="${a}">${s}</text>`;
-  let h = `<svg viewBox="0 0 780 500" xmlns="${SVGNS}" role="img" aria-label="How a request travels: the app sends it to VAULT by USB, QR code or NFC; VAULT shows it, you decide, and the signed answer goes back by the same channel.">`;
-  h += `<style>.ft{font-size:10px;letter-spacing:.16em;fill:#555}.fs{font-size:11px;fill:#555}.fq{font-size:10px;fill:#8a8a8a}.fb{font-size:12px;fill:#111}
-  .fl{fill:none;stroke:#d8d8d8;stroke-width:1.6;transition:stroke .2s}.fl.on{stroke:#111}.fx{fill:none;stroke:#e4e4e4;stroke-width:1;transition:stroke .2s}.fx.on{stroke:#111}
-  .fd{fill:#ffcc00;stroke:#111;stroke-width:.6}.s1{fill:#2a5ea8}.s2{fill:#b3261e}.s3{fill:#97700a}.s4{fill:#1f7a43}.fn{font-size:12px;font-weight:500}.ch{font-size:11px;fill:#8a8a8a}.ch.on{fill:#111}</style>`;
-  h += `<rect class="fx" id="fbox-pc" x="30" y="60" width="250" height="380"/>` + t(46, 82, 'COMPUTER OR PHONE', 'ft');
-  h += `<rect x="58" y="112" width="194" height="118" rx="4" fill="#fff" stroke="#bdbdbd"/><rect x="66" y="120" width="178" height="100" fill="#f6f6f6"/><path d="M44 230h222l10 14H34z" fill="#e9e9e9" stroke="#bdbdbd"/>`;
-  h += t(155, 150, 'VAULT app', 'fq', 'middle') + `<text class="fb" id="fpc1" x="155" y="176" text-anchor="middle">Ready</text><text class="fs" id="fpc2" x="155" y="196" text-anchor="middle">pick a request</text>`;
-  h += `<rect x="120" y="290" width="70" height="128" rx="10" fill="#fff" stroke="#bdbdbd"/><rect x="126" y="300" width="58" height="104" rx="3" fill="#f6f6f6"/>` + t(155, 356, 'phone', 'fq', 'middle');
-  h += `<rect class="fx" id="fbox-vault" x="500" y="24" width="250" height="452"/>` + t(516, 46, 'VAULT', 'ft');
-  h += `<rect x="533" y="64" width="184" height="290" rx="10" fill="#dfe1e4" stroke="#bdbdbd"/><rect x="545" y="80" width="160" height="214" fill="#000"/><image id="flcd" x="545" y="80" width="160" height="214" preserveAspectRatio="none"/>`;
-  h += t(516, 384, '2 Checks and shows', 'fn s2') + t(516, 401, 'the real receiver and amount.', 'fs');
-  h += t(516, 424, '3 You decide', 'fn s3') + t(516, 441, 'Hold to sign, or cancel.', 'fs');
-  h += `<defs><marker id="fm" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#d8d8d8"/></marker><marker id="fmon" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#111"/></marker></defs>`;
-  const CH = {usb:{y:150, from:282, label:'USB cable'}, qr:{y:230, from:282, label:'animated QR code'}, nfc:{y:350, from:192, label:'NFC tap'}};
-  for (const [k, c] of Object.entries(CH)){
-    h += `<path class="fl" id="fl-${k}" d="M${c.from} ${c.y}H498" marker-end="url(#fm)"/>` + `<text class="ch" id="fc-${k}" x="${(c.from + 498) / 2}" y="${c.y - 8}" text-anchor="middle">${c.label}</text>`;
-  }
-  h += t(390, 470, '1 The app asks \u00b7 4 the signed answer comes back the same way', 'fs', 'middle');
+  const T = (x, y, s, cls, a = 'start', id = '') => `<text class="${cls}" x="${x}" y="${y}" text-anchor="${a}"${id ? ` id="${id}"` : ''}>${s}</text>`;
+  let h = `<svg viewBox="0 0 780 520" xmlns="${SVGNS}" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" role="img" aria-label="One task from start to end: the app prepares it, VAULT checks and shows it, you hold to sign, the signature goes back, and the app sends it to the network.">`;
+  h += `<style>.k{font-size:10px;letter-spacing:.16em;fill:#8a8a8a}.say{font-size:15px;fill:#111}.b{font-size:13px;fill:#111}.s{font-size:11px;fill:#555}.q{font-size:10.5px;fill:#8a8a8a}
+  .box{fill:#fff;stroke:#e4e4e4;transition:stroke .25s}.box.on{stroke:#111}
+  .ln{fill:none;stroke:#d8d8d8;stroke-width:1.6;transition:stroke .25s}.ln.on{stroke:#111}.lb{font-size:10.5px;fill:#8a8a8a}.lb.on{fill:#111}
+  .st circle{fill:#fff;stroke:#d8d8d8;transition:all .25s}.st text{font-size:10.5px;fill:#8a8a8a}.st .n{font-size:10px;fill:#8a8a8a}
+  .st.on circle{fill:#111;stroke:#111}.st.on .n{fill:#fff}.st.on text{fill:#111}.st.done circle{stroke:#111}.st.done .n{fill:#111}
+  .st.bad circle{fill:#b3261e;stroke:#b3261e}.st.bad .n{fill:#fff}.st.bad text{fill:#b3261e}
+  .fd{fill:#ffcc00;stroke:#111;stroke-width:.6}.red{fill:#b3261e}.grn{fill:#1f7a43}</style>`;
+  h += `<defs><marker id="ar" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#bdbdbd"/></marker></defs>`;
+  h += T(30, 34, 'TASK', 'k') + T(30, 58, 'Pick a request on the right, for example \u201cSend 0.10 ETH\u201d.', 'say', 'start', 'fsay');
+  // the app
+  h += `<rect class="box" id="b-app" x="30" y="96" width="180" height="236"/>` + T(44, 118, 'APP', 'k');
+  h += `<rect x="44" y="134" width="152" height="96" rx="4" fill="#f6f6f6" stroke="#e4e4e4"/>`;
+  h += T(120, 174, 'MetaMask', 'b', 'middle', 'fapp') + T(120, 194, 'prepares the transfer', 's', 'middle', 'fapps');
+  h += T(44, 256, 'Holds no key, only asks.', 's') + T(44, 280, 'Links QR wallets:', 'q', 'start', 'fqrl') + T(44, 296, 'MetaMask, Rabby (ERC-4527)', 'q', 'start', 'fqr');
+  h += T(44, 316, '', 'q red', 'start', 'fnote');
+  // VAULT
+  h += `<rect class="box" id="b-vault" x="300" y="96" width="180" height="236"/>` + T(314, 118, 'VAULT', 'k');
+  h += `<rect x="352" y="132" width="76" height="120" rx="8" fill="#dfe1e4" stroke="#bdbdbd"/><rect x="358" y="140" width="64" height="98" rx="3" fill="#000"/>`;
+  h += T(390, 276, 'Shows what is really signed:', 's', 'middle') + T(390, 296, '\u2014', 'b', 'middle', 'fwhat') + T(390, 316, '', 's', 'middle', 'fverdict');
+  // the network
+  h += `<rect class="box" id="b-net" x="570" y="96" width="180" height="236"/>` + T(584, 118, 'NETWORK', 'k');
+  h += `<g fill="none" stroke="#bdbdbd" stroke-width="1.4"><rect x="605" y="146" width="30" height="30" rx="3"/><rect x="645" y="146" width="30" height="30" rx="3"/><rect x="685" y="146" width="30" height="30" rx="3"/><path d="M635 161h10M675 161h10"/></g>`;
+  h += T(660, 212, 'Sepolia', 'b', 'middle', 'fnet') + T(660, 232, 'Ethereum test network', 's', 'middle', 'fnets') + T(660, 276, 'Waiting', 's', 'middle', 'fstat');
+  // links
+  h += `<path class="ln" id="l-req" d="M210 180H298" marker-end="url(#ar)"/>` + T(255, 172, 'request', 'lb', 'middle', 't-req');
+  h += `<path class="ln" id="l-ans" d="M300 240H212" marker-end="url(#ar)"/>` + T(255, 256, 'signature', 'lb', 'middle', 't-ans');
+  h += `<path class="ln" id="l-net" d="M120 332V372H660V334" marker-end="url(#ar)"/>` + T(390, 366, 'the app sends the signed transfer', 'lb', 'middle', 't-net');
+  h += T(255, 156, 'USB cable', 'q', 'middle', 'fch');
+  // steps
+  const STEPS = ['The app prepares it', 'VAULT checks it', 'You hold to sign', 'Signature goes back', 'The network records it'];
+  STEPS.forEach((s, i) => { const x = 90 + i * 150;
+    h += `<g class="st" id="st${i}"><circle cx="${x}" cy="438" r="11"/><text class="n" x="${x}" y="441.5" text-anchor="middle">${i + 1}</text><text x="${x}" y="468" text-anchor="middle">${s}</text></g>`;
+    if (i < 4) h += `<path d="M${x + 16} 438H${x + 134}" stroke="#e4e4e4"/>`; });
   h += `<g id="fdots"></g></svg>`;
   host.innerHTML = h;
-  const svg = host.querySelector('svg'), flcd = svg.querySelector('#flcd'), dots = svg.querySelector('#fdots');
-  let anims = [], raf = 0, ch = 'usb';
+  const svg = host.querySelector('svg'), q = id => svg.querySelector('#' + id), dots = q('fdots');
+  const set = (id, s) => { q(id).textContent = s; };
+  let timers = [], anims = [], raf = 0, ch = 'usb';
+  const later = (f, ms) => timers.push(setTimeout(f, reduced ? 0 : ms));
   function frame(tm){
     anims = anims.filter(a => { const k = (tm - a.t0) / a.dur; if (k >= 1){ a.el.remove(); return false; }
-      const p = a.path.getPointAtLength((a.rev ? 1 - Math.max(0, k) : Math.max(0, k)) * a.len); a.el.setAttribute('cx', p.x); a.el.setAttribute('cy', p.y); return true; });
+      const p = a.path.getPointAtLength(Math.max(0, k) * a.len); a.el.setAttribute('cx', p.x); a.el.setAttribute('cy', p.y); return true; });
     raf = anims.length ? requestAnimationFrame(frame) : 0;
   }
-  function travel(path, rev){ if (reduced) return;
+  function travel(id){ if (reduced) return; const path = q(id);
     const el = document.createElementNS(SVGNS, 'circle'); el.setAttribute('r', '4.5'); el.setAttribute('class', 'fd'); dots.appendChild(el);
-    anims.push({el, path, rev, len: path.getTotalLength(), t0: performance.now(), dur: 750}); if (!raf) raf = requestAnimationFrame(frame); }
-  function channel(c){ ch = c;
-    for (const k of Object.keys(CH)){ const on = k === c; svg.querySelector('#fl-' + k).classList.toggle('on', on);
-      svg.querySelector('#fl-' + k).setAttribute('marker-end', `url(#${on ? 'fmon' : 'fm'})`); svg.querySelector('#fc-' + k).classList.toggle('on', on); } }
-  channel('usb');
+    anims.push({el, path, len: path.getTotalLength(), t0: performance.now(), dur: 700}); if (!raf) raf = requestAnimationFrame(frame); }
+  function steps(active, done = active, bad = -1){
+    for (let i = 0; i < 5; i++){ const g = q('st' + i); g.classList.toggle('on', i === active && i !== bad); g.classList.toggle('done', i < done); g.classList.toggle('bad', i === bad); }
+  }
+  function links(on){ for (const k of ['req', 'ans', 'net']){ q('l-' + k).classList.toggle('on', on === k); q('t-' + k).classList.toggle('on', on === k); } }
+  function boxes(on){ for (const k of ['app', 'vault', 'net']) q('b-' + k).classList.toggle('on', on === k); }
+  function scene(k){
+    const s = SCEN[k] || SCEN.eth, viaQR = ch === 'qr';
+    const own = s.qrApps && !viaQR;          // MetaMask and Rabby link QR wallets only
+    set('fsay', s.say); set('fapp', own ? 'VAULT app' : s.app); set('fapps', s.bad && k === 'evil' ? 'changes the receiver' : 'prepares the transfer');
+    q('fqr').style.display = q('fqrl').style.display = s.qrApps ? '' : 'none';
+    set('fnote', own ? 'MetaMask links VAULT by QR only.' : '');
+    set('fnet', s.net); set('fnets', s.netSub); set('fwhat', s.what); set('fverdict', ''); set('fstat', 'Waiting'); q('fstat').setAttribute('class', 's'); q('fverdict').setAttribute('class', 's');
+    q('fwhat').setAttribute('class', s.bad ? 'b red' : 'b');
+  }
+  function channel(c){ ch = c; set('fch', CHL[c]); if (lastReq) scene(lastReq); }
+  channel('usb'); steps(-1, 0);
   return {
-    screen(){ const u = LCD.toDataURL(); flcd.setAttribute('href', u); },
     channel,
-    flow(step, c){
-      channel(c);
-      const [a, b] = step === 'request' ? ['Request sent', 'by ' + CH[c].label] : step === 'answer' ? ['Signed answer received', 'by ' + CH[c].label] : step === 'refused' ? ['Refused on VAULT', 'nothing was signed'] : ['Ready', 'pick a request'];
-      svg.querySelector('#fpc1').textContent = a; svg.querySelector('#fpc2').textContent = b;
-      svg.querySelector('#fbox-pc').classList.toggle('on', step !== 'request');
-      svg.querySelector('#fbox-vault').classList.toggle('on', step === 'request');
-      if (step === 'request') travel(svg.querySelector('#fl-' + c), false);
-      if (step === 'answer') travel(svg.querySelector('#fl-' + c), true);
+    flow(step, c, k){
+      timers.forEach(clearTimeout); timers = [];
+      ch = c; set('fch', CHL[c]);
+      if (step === 'request'){
+        if (k) lastReq = k; scene(lastReq);
+        steps(0, 0); boxes('app'); links('req'); travel('l-req');
+        later(() => { steps(1, 1); boxes('vault'); }, 700);
+        later(() => { steps(2, 2); set('fverdict', 'Hold to sign, or cancel.'); }, 1400);
+      } else if (step === 'answer'){
+        steps(3, 3); boxes('vault'); links('ans'); travel('l-ans'); set('fverdict', 'Signed on VAULT.');
+        later(() => { const multi = lastReq === 'issue';
+          steps(4, 4); boxes('net'); links('net'); travel('l-net');
+          set('fstat', multi ? 'Waits for Director B' : 'Recorded in the next block'); q('fstat').setAttribute('class', multi ? 's' : 's grn'); }, 900);
+        later(() => { if (lastReq !== 'issue') steps(-1, 5); links(null); }, 2200);
+      } else if (step === 'refused'){
+        steps(-1, 2, 2); boxes('vault'); links(null); set('fverdict', 'Refused. Nothing was signed.');
+        q('fverdict').setAttribute('class', 's red'); set('fstat', 'Nothing sent'); q('fstat').setAttribute('class', 's red');
+      }
     },
   };
 }
@@ -589,12 +636,13 @@ window.vaultHook = {
   render(S){ const c = $('#cosign'); if (c && S) c.hidden = !S.pendingBoard;
     if (mirrorPending) return; mirrorPending = true;
     requestAnimationFrame(() => { mirrorPending = false; mirror(); views().forEach(v => v.screen && v.screen()); }); },
-  flow(step, ch){
-    viewF && viewF.flow(step, ch);
+  flow(step, ch, k){
+    viewF && viewF.flow(step, ch, k);
     view3 && view3.flow && view3.flow(step, ch);
     const ids = {usb: [], qr: [26, 27, 28, 29, 30, 31], nfc: [21, 22, 23]}[ch] || [];
     view2 && view2.pulse([...ids, 6, 7, 16, 17]);
   },
+  channel(ch){ viewF && viewF.channel(ch); },
   tamper(){ view3 && view3.open && view3.open(true); view2 && view2.pulse([34]); },
 };
 
@@ -682,7 +730,7 @@ function render(){const r=S.req,a=acct();let h='';
  case 'set':h=`${top('Settings')}<h2>Settings</h2><div class="rows g"><div class="row"><span>Backup</span><span>3 shares, any 2</span></div><div class="row"><span>PIN pad</span><span>Reshuffles per digit</span></div><div class="row"><span>PIN</span><span>4 digits</span></div><div class="row"><span>Accounts</span><span>${ACC.main.length}</span></div></div><div class="hold-row" style="margin-top:auto"><button class="btn hold g danger" id="hold"><i id="hf"></i><b>Hold to erase this device</b></button><button class="btn ghost" data-a="home">Back</button></div>`;break;
  case 'about':h=`${top('About')}<h2>VAULT</h2><div class="rows g"><div class="row"><span>Firmware</span><span>0.2.0, signed</span></div><div class="row"><span>Build</span><span>Reproducible<br><small>7c1e 04b9 \u2026 a94b</small></span></div><div class="row"><span>Main chip</span><span>RP2350, Pico 2</span></div><div class="row"><span>Secure chip</span><span>TROPIC01</span></div><div class="row"><span>Case</span><span>Closed, no tamper</span></div><div class="row"><span>Connections</span><span>USB, QR camera, NFC</span></div></div><button class="btn" data-a="home" style="margin-top:auto">Back</button>`;break;
  }
- scr.style.background=S.unlocked?`radial-gradient(130% 80% at 50% -8%,${a.glow},#000 72%)`:'#000';
+ scr.style.background='#000';
  scr.innerHTML=h;bindHold();HOOK.render&&HOOK.render(S)}
 function go(s){clear();if(s==='home')S.unlocked=true;S.scr=s;render()}
 function progress(steps,ms,done,label){let i=0;const tick=()=>{const bb=$('bb'),pr=$('pr');if(!bb){clear();return}i++;bb.style.width=Math.min(100,i/steps*100)+'%';if(pr&&label)pr.textContent=label(i);if(i>=steps){clear();later(done,250)}};every(tick,ms)}
@@ -700,7 +748,7 @@ function digit(d){if(S.scr==='pin'&&S.wait>Date.now())return;buzz();S.pin+=d;shu
  S.wait=Date.now()+(S.fails<3?0:2**(S.fails-2)*1000);render();if(S.wait>Date.now())every(()=>{render();if(S.wait<=Date.now())clear()},500)}
 function receive(k){if(['off','wiped','boot','genuine','welcome','setpin','setpin2','backup','quiz','restore'].includes(S.scr)){flash('Finish starting VAULT first.');return}
  if(S.scr==='pin'){flash('Unlock VAULT first.');return}
- S.req=R[k];S.votes={};HOOK.flow&&HOOK.flow('request',S.ch);const show=()=>go(S.req.kind==='gm'?'gm':'review');
+ S.req=R[k];S.votes={};HOOK.flow&&HOOK.flow('request',S.ch,k);const show=()=>go(S.req.kind==='gm'?'gm':'review');
  if(S.ch==='qr'){go('scanin');progress(4,450,show,i=>`Receiving part ${Math.min(i+1,4)} of 4`)}
  else if(S.ch==='nfc'){go('tapin');progress(3,350,show)}
  else show()}
@@ -737,13 +785,13 @@ scr.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||t.dis
  else if(a==='fresh')startFresh();else if(a==='sent'){go('signed')}
  else if(['log','set','about','recv','logqr'].includes(a))go(a)});
 function startFresh(){S.setup=false;S.log=[];save('log',[]);S.fails=0;boot()}
-$('power').addEventListener('click',()=>{S.fails=0;if(S.scr==='wiped')S.setup=false;boot()});
-$('fresh').addEventListener('click',startFresh);
-$('lock').addEventListener('click',()=>{if(['off','wiped','boot','welcome','setpin','setpin2','backup','quiz','restore'].includes(S.scr)){flash('Nothing to lock yet.');return}toPin()});
-$('tamper').addEventListener('click',()=>{buzz();HOOK.tamper&&HOOK.tamper();wipe('The case was opened. The tamper switch erased the secure chip.')});
+$('power')&&$('power').addEventListener('click',()=>{S.fails=0;if(S.scr==='wiped')S.setup=false;boot()});
+$('fresh')&&$('fresh').addEventListener('click',startFresh);
+$('lock')&&$('lock').addEventListener('click',()=>{if(['off','wiped','boot','welcome','setpin','setpin2','backup','quiz','restore'].includes(S.scr)){flash('Nothing to lock yet.');return}toPin()});
+$('tamper')&&$('tamper').addEventListener('click',()=>{buzz();HOOK.tamper&&HOOK.tamper();wipe('The case was opened. The tamper switch erased the secure chip.')});
 $('cosign').addEventListener('click',()=>{if(!S.pendingBoard){flash('Sign the board decision on VAULT first.');return}S.pendingBoard=false;S.log.push({t:new Date().toLocaleString([], {day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}),what:S.boardWhat+', 2 of 2',ch:'Director B co-signed'});save('log',S.log.slice(-40));buzz();go('executed')});
 document.querySelectorAll('[data-req]').forEach(b=>b.addEventListener('click',()=>receive(b.dataset.req)));
-$('chan').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.ch=b.dataset.ch;document.querySelectorAll('#chan button').forEach(x=>x.setAttribute('aria-pressed',x===b));if(S.scr==='home')render()});
+$('chan').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.ch=b.dataset.ch;document.querySelectorAll('#chan button').forEach(x=>x.setAttribute('aria-pressed',x===b));if(S.scr==='home')render();HOOK.channel&&HOOK.channel(S.ch)});
 boot();
 }
 
@@ -754,7 +802,6 @@ const PARTS = ['shell', 'lid', 'screen', 'tropic', 'tamper', 'pico', 'camera', '
 const ON_LID = new Set(['lid', 'pico', 'camera', 'nfc']);
 // centres in CAD millimetres (x, y, z), case closed; z up, screen facing +z, USB end at -y
 const LABELS = {
-  screen:[0, 12, 15.5, 'Screen', 'ILI9341, 240 \u00d7 320'],
   tropic:[-10, -1, 6.5, 'TROPIC01', 'secure chip'],
   tamper:[21.5, 20, 6.3, 'Case switch', 'erases on opening'],
   pico:[8.7, -18.4, 4.5, 'Pico 2', 'RP2350'],
@@ -836,8 +883,7 @@ async function build3D(canvas){
   function placeBubbles(){
     const r = canvas.getBoundingClientRect();
     for (const [k, [x, y, z]] of Object.entries(LABELS)){
-      const inside = k !== 'screen';
-      BUB[k].hidden = inside && openK < .5;
+      BUB[k].hidden = openK < .5;
       if (BUB[k].hidden) continue;
       v.set(x, y, z); (ON_LID.has(k) ? bottom : top).localToWorld(v); v.project(camera);
       BUB[k].hidden = v.z > 1;
@@ -902,7 +948,7 @@ async function build3D(canvas){
 
   $('#cclosed').addEventListener('click', () => setOpen(false));
   $('#copen').addEventListener('click', () => setOpen(true));
-  if (location.search.includes('test')) window.__vaultTest = {T, meshes, top, bottom, setOpen};
+  if (location.search.includes('test')) window.__vaultTest = {T, meshes, top, bottom, setOpen, shadow, render};
   resize(); render();
   return {
     screen(){ lcdTex.needsUpdate = true; render(); },
@@ -937,7 +983,7 @@ vfb.addEventListener('click', () => setView('flow'));
 
 view2 = build2D($('#sch'));
 viewF = buildFlow($('#flw'));
-mirror(); viewF.screen();
+mirror();
 if (webgl()){
   build3D($('#gl')).then(v => { view3 = v; $('#loading').remove(); mirror(); v.screen(); refresh(); })
     .catch(err => { console.error(err); $('#loading').remove(); v3b.disabled = true; v3b.title = 'The 3D model could not load'; setView('flow'); });

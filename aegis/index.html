@@ -168,7 +168,6 @@
         <p class="hint" id="hint">Drag to rotate, scroll or pinch to zoom.</p>
         <p class="loading" id="loading">Loading the 3D model</p>
       </div>
-      <p class="info" id="info" aria-live="polite"></p>
     </div>
 
     <aside class="pc" aria-label="Simulated computer">
@@ -524,7 +523,6 @@ const inFilter = w => filter === 'all' || w.group === filter;
 function active(){ const id = hover ?? locked; return id && inFilter(WIRE[id]) ? id : null; }
 function refresh(){
   const id = active();
-  $('#info').innerHTML = id ? describe(WIRE[id]) : INFO[current];
   views().forEach(v => v.highlight(id, filter));
 }
 function setHover(id){ hover = id; refresh(); }
@@ -1102,7 +1100,6 @@ function setView(v){
   stage.classList.toggle('v2', v === '2d'); stage.classList.toggle('vf', v === 'flow');
   v3b.setAttribute('aria-pressed', String(v === '3d')); v2b.setAttribute('aria-pressed', String(v === '2d')); vfb.setAttribute('aria-pressed', String(v === 'flow'));
   if (v === '3d') view3 && view3.resize();
-  if (!active()) $('#info').textContent = INFO[v];
 }
 v2b.addEventListener('click', () => setView('2d'));
 v3b.addEventListener('click', () => setView('3d'));
