@@ -64,17 +64,21 @@
   .info b{font-weight:500;color:var(--ink)}
 
   /* the device: VAULT's own interface, scaled from its 340 px design to this column */
-  .devwrap{width:290px;height:460px;margin-bottom:10px}
-  .devwrap>#vdev{width:340px;transform:scale(.8529);transform-origin:0 0}
+  .devwrap{width:290px;margin-bottom:10px}
+  .devwrap>#vdev.dev{zoom:.8529}
   .vnote{color:var(--quiet);font-size:10.5px;line-height:1.5;min-height:32px;margin-bottom:14px}
   .ctl{border-top:1px solid var(--line);padding-top:14px}
   .ctl .k{font-size:10px;text-transform:uppercase;letter-spacing:.18em;color:var(--quiet);margin:0 0 8px}
   .ctl .seg{margin-bottom:16px}.ctl .seg button{flex:1}
-  .acts{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:16px}
-  .acts button{border:1px solid var(--line);padding:7px 8px 6px;text-align:left;font-size:11px;line-height:1.35}
-  .acts button small{display:block;color:var(--quiet);font-size:10px}
-  .acts button:hover{border-color:var(--ink)}
-  .acts button.red{color:var(--red)}.acts button.red:hover{border-color:var(--red)}
+  .reqs{border-top:1px solid var(--line);margin-bottom:18px}
+  .reqs button{display:flex;justify-content:space-between;align-items:baseline;gap:10px;width:100%;padding:8px 2px;border-bottom:1px solid var(--line);text-align:left;font-size:11.5px;color:var(--ink)}
+  .reqs button small{color:var(--quiet);font-size:10.5px;white-space:nowrap}
+  .reqs button:hover span{text-decoration:underline;text-underline-offset:3px}
+  .reqs #cosign{font-weight:500}
+  .devacts{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:12px}
+  .devacts button{border:1px solid var(--line);padding:8px;font-size:11.5px;text-align:center}
+  .devacts button:hover{border-color:var(--ink)}
+  .devacts .red{color:var(--red)}.devacts .red:hover{border-color:var(--red)}
   .ctl label{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.18em;color:var(--quiet);margin-bottom:6px}
   .ctl input{width:100%;font:inherit;font-size:12px;padding:7px 9px;border:1px solid var(--line);margin-bottom:12px}
   .ctl .pins{color:var(--quiet);font-size:10.5px;line-height:1.5}
@@ -103,11 +107,9 @@
     .bub{font-size:9px;padding:4px 6px 3px}.bub span{display:none}
   }
   @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
-#vdev.dev{position:relative;width:min(340px,86vw);aspect-ratio:54/85.6;border-radius:28px;padding:8px;background:linear-gradient(150deg,#e4e6e9,#9ea3a9 55%,#c9ccd0);box-shadow:0 40px 60px -30px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.8),inset 0 -1px 0 rgba(0,0,0,.3)}
-#vdev.dev.buzz{animation:buzz .18s}
-@keyframes buzz{25%{transform:translateX(-1.5px)}50%{transform:translateX(1.5px)}75%{transform:translateX(-1px)}}
+#vdev.dev{position:relative;width:340px;height:539px;flex:none;border-radius:28px;padding:8px;background:linear-gradient(150deg,#e4e6e9,#9ea3a9 55%,#c9ccd0);box-shadow:0 40px 60px -30px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.8),inset 0 -1px 0 rgba(0,0,0,.3)}
 #vdev.dev::after{content:"";position:absolute;bottom:-3px;left:50%;width:34px;height:5px;margin-left:-17px;border-radius:3px;background:#3a3d41}
-#vdev .scr{position:relative;height:100%;border-radius:21px;color:#eef1f4;background:#000;overflow:hidden;display:flex;flex-direction:column;padding:20px 16px 16px;font-size:15px;user-select:none;-webkit-user-select:none}
+#vdev .scr{position:relative;height:100%;overflow-y:auto;scrollbar-width:none;border-radius:21px;color:#eef1f4;background:#000;display:flex;flex-direction:column;padding:20px 16px 16px;font-size:15px;user-select:none;-webkit-user-select:none}
 #vdev .g{background:rgba(255,255,255,.075);border:1px solid rgba(255,255,255,.14);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}
 #vdev .top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:#9aa3ad;margin-bottom:12px}
 #vdev .mark{font-weight:500;letter-spacing:.32em;color:#eef1f4;font-size:11px}
@@ -185,6 +187,9 @@
 #vdev .opt{display:flex;gap:6px;flex-wrap:wrap}
 #vdev .opt button{border-radius:12px;min-height:36px;padding:4px 11px;color:#c9d0d8;font-size:13px}
 #vdev .opt button.on{background:rgba(240,244,248,.92);color:#000}
+#vdev .scr::-webkit-scrollbar{display:none}
+#vdev .scr>*{flex-shrink:0}
+
   [hidden]{display:none!important}
 </style>
 </head>
@@ -235,26 +240,24 @@
         <p class="k">Connection</p>
         <div class="seg" id="chan" role="group" aria-label="Connection"><button type="button" data-ch="usb" aria-pressed="true">USB</button><button type="button" data-ch="qr" aria-pressed="false">QR</button><button type="button" data-ch="nfc" aria-pressed="false">NFC</button></div>
         <p class="k">The computer asks</p>
-        <div class="acts">
-          <button type="button" data-req="ok">Transfer 10 shares<small>to Holder B</small></button>
-          <button type="button" data-req="evil">Hacked computer<small>other receiver</small></button>
-          <button type="button" data-req="big">Transfer 500<small>more than you hold</small></button>
-          <button type="button" data-req="gm">General meeting<small>vote on 3 items</small></button>
-          <button type="button" data-req="issue">Issue 1,000 shares<small>board, 2 of 3</small></button>
-          <button type="button" id="cosign">Director B signs<small>on her own VAULT</small></button>
-          <button type="button" data-req="eth">Send 0.10 ETH<small>Sepolia test</small></button>
-          <button type="button" data-req="btc">Send 0.002 BTC<small>Bitcoin testnet</small></button>
+        <div class="reqs">
+          <button type="button" data-req="ok"><span>Transfer 10 shares</span><small>to Holder B</small></button>
+          <button type="button" data-req="evil"><span>Hacked computer</span><small>swaps the receiver</small></button>
+          <button type="button" data-req="big"><span>Transfer 500 shares</span><small>more than you hold</small></button>
+          <button type="button" data-req="gm"><span>General meeting</span><small>3 votes</small></button>
+          <button type="button" data-req="issue"><span>Issue 1,000 shares</span><small>board, 2 of 3</small></button>
+          <button type="button" id="cosign" hidden><span>Director B signs</span><small>second signature</small></button>
+          <button type="button" data-req="eth"><span>Send 0.10 ETH</span><small>Sepolia test</small></button>
+          <button type="button" data-req="btc"><span>Send 0.002 BTC</span><small>testnet</small></button>
         </div>
         <p class="k">The device</p>
-        <div class="acts">
-          <button type="button" id="power">Power on<small>security check</small></button>
-          <button type="button" id="fresh">New device<small>setup and backup</small></button>
-          <button type="button" id="lock">Lock<small>back to the PIN</small></button>
-          <button type="button" id="tamper" class="red">Open the case<small>erases the key</small></button>
+        <div class="devacts">
+          <button type="button" id="power">Power on</button>
+          <button type="button" id="fresh">New device</button>
+          <button type="button" id="lock">Lock</button>
+          <button type="button" id="tamper" class="red">Open the case</button>
         </div>
-        <label for="word">Anti-phishing word</label>
-        <input id="word" maxlength="18" value="Edelweiss">
-        <p class="pins">Demo PINs: <b>129112</b> opens the wallet, <b>246810</b> a decoy. After three wrong tries the wait doubles; ten erase the key.</p>
+        <p class="pins">Any 4-digit PIN unlocks the demo. Opening the case erases the key.</p>
       </div>
     </aside>
   </div>
@@ -506,7 +509,7 @@ function mirror(){
       g.fillStyle = g.strokeStyle; g.font = f(300, 22); g.textAlign = 'center'; g.fillText(el.textContent, 120, y + 17); g.textAlign = 'left'; y += 62; }
     else if (el.matches('.qr')){ const cells = el.children; g.fillStyle = '#fff'; g.fillRect(72, y, 96, 96);
       g.fillStyle = '#000'; for (let i = 0; i < cells.length; i++) if (cells[i].classList.contains('k')) g.fillRect(76 + (i % 25) * 3.5, y + 4 + Math.floor(i / 25) * 3.5, 3.5, 3.5); y += 102; }
-    else if (el.matches('.dots')){ for (let i = 0; i < 6; i++){ g.beginPath(); g.arc(80 + i * 16, y + 6, 4, 0, 7);
+    else if (el.matches('.dots')){ const nd = el.children.length; for (let i = 0; i < nd; i++){ g.beginPath(); g.arc(120 - (nd - 1) * 8 + i * 16, y + 6, 4, 0, 7);
       g.fillStyle = el.children[i].classList.contains('on') ? '#eef1f4' : 'transparent'; g.fill(); g.strokeStyle = '#888'; g.lineWidth = 1; g.stroke(); } y += 18; }
     else if (el.matches('.pad')){ const b = [...el.children]; const y0 = Math.max(y, 150);
       b.forEach((k, i) => { const cx = 12 + (i % 3) * 74, cy = y0 + Math.floor(i / 3) * 40;
@@ -583,7 +586,8 @@ function buildFlow(host){
 
 let mirrorPending = false;
 window.vaultHook = {
-  render(){ if (mirrorPending) return; mirrorPending = true;
+  render(S){ const c = $('#cosign'); if (c && S) c.hidden = !S.pendingBoard;
+    if (mirrorPending) return; mirrorPending = true;
     requestAnimationFrame(() => { mirrorPending = false; mirror(); views().forEach(v => v.screen && v.screen()); }); },
   flow(step, ch){
     viewF && viewF.flow(step, ch);
@@ -600,8 +604,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const load=k=>{try{return JSON.parse(localStorage.getItem('vault-'+k))}catch(e){return null}};
 const save=(k,v)=>{try{localStorage.setItem('vault-'+k,JSON.stringify(v))}catch(e){}};
 const DECOY='246810',MAX=10,NOTE='Prototype simulator: sample holdings, no real keys, signatures or network.';
-const S={scr:'boot',ch:'usb',pin:'',pin1:'',pad:[],fails:0,wait:0,wallet:'main',acc:0,req:null,votes:{},log:load('log')||[],word:load('word')||'Edelweiss',PIN:'129112',timers:[],cos:{},quiz:null,share:0};
-$('word').value=S.word;
+const S={scr:'boot',ch:'usb',pin:'',pin1:'',pad:[],fails:0,wait:0,wallet:'main',acc:0,req:null,votes:{},log:load('log')||[],PIN:'',timers:[],cos:{},quiz:null,share:0};
 const ACC={main:[
  {name:'Personal',sub:'Shares and crypto',rows:[['Muster Immobilien AG','120 shares'],['Test CHF','4,250.00'],['Ether','0.85 ETH'],['Bitcoin','0.0150 BTC']],shares:120,chf:4250,eth:.85,btc:.015,glow:'rgba(52,100,215,.5)',dot:'#6b95ff',co:'Muster Immobilien AG',addr:'0xD629f3A1b07c55E21d9a4C8e3B1f0a92cBf9',board:false},
  {name:'Board',sub:'Muster Immobilien AG, 2 of 3',rows:[['Treasury, test CHF','50,000.00'],['Treasury, Ether','2.00 ETH'],['Role','Director'],['Co-signers','Director B, Director C']],shares:0,chf:50000,eth:2,btc:0,glow:'rgba(25,150,105,.48)',dot:'#3fcf8e',addr:'0x4b1Ae90C2d73f8E6a015bD39e7C41F68a2D1',board:true},
@@ -624,7 +627,7 @@ const R={
  btc:{kind:'coin',title:'Send 0.002 BTC',asset:'btc',amt:.002,unit:'BTC',to:'tb1q7x…k4m9',fee:'0.00002 BTC',net:'Bitcoin testnet'}};
 const WL='amber,anchor,birch,canyon,cedar,citadel,cobalt,crystal,delta,ember,falcon,fjord,glacier,granite,harbor,horizon,island,juniper,lantern,ledger,lumen,marble,meadow,meteor,nectar,orbit,pebble,piano,quartz,raven,ridge,saffron,signal,silver,summit,tundra,velvet,violet,willow,zenith'.split(',');
 const chName={usb:'USB',qr:'QR',nfc:'NFC'};
-const buzz=()=>{dev.classList.remove('buzz');void dev.offsetWidth;dev.classList.add('buzz');try{navigator.vibrate&&navigator.vibrate(25)}catch(e){}};
+const buzz=()=>{};
 const shuffle=()=>{const a=[...'0123456789'];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}S.pad=a};
 const clear=()=>{S.timers.forEach(t=>{clearInterval(t);clearTimeout(t)});S.timers=[]};
 const later=(f,ms)=>S.timers.push(setTimeout(f,ms));
@@ -648,10 +651,10 @@ function render(){const r=S.req,a=acct();let h='';
  case 'off':h='';break;
  case 'wiped':h=`<div class="ctr"><div class="seal bad">!</div><h2>Keys erased</h2><p>${esc(S.why)}</p><p>Restore from your backup shares.</p></div><button class="btn" data-a="fresh">Set up again</button>`;break;
  case 'boot':h=`${top('Starting')}<div class="ctr"><div class="mark" style="font-size:16px">VAULT</div><p id="bt">Checking firmware signature</p><div class="bar"><i id="bb"></i></div></div>`;break;
- case 'genuine':h=`${top('Verified')}<div class="ctr"><div class="seal">\u2713</div><h2>Genuine VAULT</h2><p>Firmware and the secure chip verified.</p><p>Your word: <b style="color:#eef1f4">${esc(S.word)}</b></p><p style="font-size:12.5px">Not your word? Unplug it. It is not your device.</p></div><button class="btn" data-a="topin">Continue</button>`;break;
+ case 'genuine':h=`${top('Verified')}<div class="ctr"><div class="seal">\u2713</div><h2>Genuine VAULT</h2><p>Firmware and the secure chip verified.</p><p style="font-size:12.5px">If this check fails, do not use the device.</p></div><button class="btn" data-a="topin">Continue</button>`;break;
  case 'welcome':h=`${top('New device')}<div class="ctr"><h2>Welcome to VAULT</h2><p>Create a new wallet, or restore one from your backup shares.</p></div><div class="choice"><button class="g" data-a="create">Create a new wallet</button><button class="g" data-a="restore">Restore from shares</button></div>`;break;
- case 'setpin':case 'setpin2':case 'pin':{const wait=S.scr==='pin'&&S.wait>Date.now(),title=S.scr==='setpin'?'Choose a PIN':S.scr==='setpin2'?'Repeat the PIN':'Enter PIN',sub=S.scr==='pin'?(wait?`<span class="warn">Wrong PIN. Wait ${Math.ceil((S.wait-Date.now())/1000)} s.</span>`:'The keys move after every digit.'):'Six digits. The keys move after every digit.';
-  h=`${top(S.scr==='pin'?(S.fails?`${MAX-S.fails} tries left`:'Locked'):'Setup')}<h2>${title}</h2><p>${sub}</p><div class="dots">${[0,1,2,3,4,5].map(i=>`<i class="${i<S.pin.length?'on':''}"></i>`).join('')}</div><div class="pad">${S.pad.slice(0,9).map(d=>`<button class="g" data-d="${d}"${wait?' disabled':''}>${d}</button>`).join('')}<button class="g" data-a="del" aria-label="delete">\u232b</button><button class="g" data-d="${S.pad[9]}"${wait?' disabled':''}>${S.pad[9]}</button><button class="g" data-a="clr" aria-label="clear">C</button></div>`;break}
+ case 'setpin':case 'setpin2':case 'pin':{const wait=S.scr==='pin'&&S.wait>Date.now(),title=S.scr==='setpin'?'Choose a PIN':S.scr==='setpin2'?'Repeat the PIN':'Enter PIN',sub=S.scr==='pin'?(wait?`<span class="warn">Wrong PIN. Wait ${Math.ceil((S.wait-Date.now())/1000)} s.</span>`:'The keys move after every digit.'):'Four digits. The keys move after every digit.';
+  h=`${top(S.scr==='pin'?(S.fails?`${MAX-S.fails} tries left`:'Locked'):'Setup')}<h2>${title}</h2><p>${sub}</p><div class="dots">${[0,1,2,3].map(i=>`<i class="${i<S.pin.length?'on':''}"></i>`).join('')}</div><div class="pad">${S.pad.slice(0,9).map(d=>`<button class="g" data-d="${d}"${wait?' disabled':''}>${d}</button>`).join('')}<button class="g" data-a="del" aria-label="delete">\u232b</button><button class="g" data-d="${S.pad[9]}"${wait?' disabled':''}>${S.pad[9]}</button><button class="g" data-a="clr" aria-label="clear">C</button></div>`;break}
  case 'backup':{const w=S.shares[S.share];h=`${top('Backup')}<h2>Share ${S.share+1} of 3</h2><p>Any two shares restore the wallet. Write this one down and keep it apart from the others.</p><div class="words g">${w.map((x,i)=>`<div><span>${i+1}</span>${x}</div>`).join('')}</div><button class="btn" data-a="nextshare" style="margin-top:auto">${S.share<2?'Next share':'Check my backup'}</button>`;break}
  case 'quiz':{const q=S.quiz;h=`${top('Backup')}<h2>Check share ${q.s+1}</h2><p>Which is word ${q.i+1}?</p><div class="choice">${q.opts.map(o=>`<button class="g" data-q="${o}">${o}</button>`).join('')}</div>`;break}
  case 'restore':h=`${top('Restore')}<div class="ctr"><h2>Enter two shares</h2><p>On the real device you type the words here. In this simulator, the panel fills them in.</p></div><button class="btn" data-a="restored">Use sample shares</button>`;break;
@@ -676,7 +679,7 @@ function render(){const r=S.req,a=acct();let h='';
  case 'executed':h=`${top('Board')}<div class="ctr"><div class="seal">\u2713</div><h2>Executed</h2><div class="sig"><i class="on">You</i><i class="on">Director B</i><i>Director C</i></div><p>2 of 2 signatures reached.</p><p style="color:#eef1f4">${esc(S.boardWhat||'')}</p></div><button class="btn" data-a="home">Done</button>`;break;
  case 'log':h=`${top('Log')}<h2>Signed on this device</h2><div class="list">${S.log.length?S.log.slice().reverse().map(e=>`<div class="row"><span>${esc(e.t)}</span><span>${esc(e.what)}<br><small>${esc(e.ch)}</small></span></div>`).join(''):'<p>Nothing signed yet.</p>'}</div><div class="tiles"><button class="g" data-a="logqr">Export<small>As a QR code</small></button><button class="g" data-a="home">Back<small>Home</small></button></div>`;break;
  case 'logqr':h=`${top('Log')}<div class="ctr"><h2 style="font-size:20px">Signed log</h2>${qr('log'+S.log.length)}<p>Scan to keep a copy. Each entry carries the device\u2019s signature.</p></div><button class="btn" data-a="log">Back</button>`;break;
- case 'set':h=`${top('Settings')}<h2>Settings</h2><div class="rows g"><div class="row"><span>Anti-phishing word</span><span>${esc(S.word)}</span></div><div class="row"><span>Backup</span><span>3 shares, any 2</span></div><div class="row"><span>Decoy wallet</span><span>On</span></div><div class="row"><span>PIN pad</span><span>Reshuffles per digit</span></div><div class="row"><span>Wrong PIN limit</span><span>${MAX}, then erase</span></div><div class="row"><span>Accounts</span><span>${ACC.main.length}</span></div></div><p style="font-size:12.5px">Change the word from your computer. It shows at every start.</p><div class="hold-row" style="margin-top:auto"><button class="btn hold g danger" id="hold"><i id="hf"></i><b>Hold to erase this device</b></button><button class="btn ghost" data-a="home">Back</button></div>`;break;
+ case 'set':h=`${top('Settings')}<h2>Settings</h2><div class="rows g"><div class="row"><span>Backup</span><span>3 shares, any 2</span></div><div class="row"><span>PIN pad</span><span>Reshuffles per digit</span></div><div class="row"><span>PIN</span><span>4 digits</span></div><div class="row"><span>Accounts</span><span>${ACC.main.length}</span></div></div><div class="hold-row" style="margin-top:auto"><button class="btn hold g danger" id="hold"><i id="hf"></i><b>Hold to erase this device</b></button><button class="btn ghost" data-a="home">Back</button></div>`;break;
  case 'about':h=`${top('About')}<h2>VAULT</h2><div class="rows g"><div class="row"><span>Firmware</span><span>0.2.0, signed</span></div><div class="row"><span>Build</span><span>Reproducible<br><small>7c1e 04b9 \u2026 a94b</small></span></div><div class="row"><span>Main chip</span><span>RP2350, Pico 2</span></div><div class="row"><span>Secure chip</span><span>TROPIC01</span></div><div class="row"><span>Case</span><span>Closed, no tamper</span></div><div class="row"><span>Connections</span><span>USB, QR camera, NFC</span></div></div><button class="btn" data-a="home" style="margin-top:auto">Back</button>`;break;
  }
  scr.style.background=S.unlocked?`radial-gradient(130% 80% at 50% -8%,${a.glow},#000 72%)`:'#000';
@@ -689,10 +692,10 @@ function toPin(){S.unlocked=false;S.pin='';shuffle();go('pin')}
 function wipe(why){S.unlocked=false;S.why=why;S.pin='';go('wiped')}
 function makeShares(){const p=()=>Array.from({length:12},()=>WL[Math.floor(Math.random()*WL.length)]);S.shares=[p(),p(),p()];S.share=0}
 function quiz(){const s=Math.floor(Math.random()*3),i=Math.floor(Math.random()*12),right=S.shares[s][i];const opts=new Set([right]);while(opts.size<3)opts.add(WL[Math.floor(Math.random()*WL.length)]);S.quiz={s,i,right,opts:[...opts].sort()};go('quiz')}
-function digit(d){if(S.scr==='pin'&&S.wait>Date.now())return;buzz();S.pin+=d;shuffle();if(S.pin.length<6){render();return}
+function digit(d){if(S.scr==='pin'&&S.wait>Date.now())return;buzz();S.pin+=d;shuffle();if(S.pin.length<4){render();return}
  if(S.scr==='setpin'){S.pin1=S.pin;S.pin='';go('setpin2');return}
  if(S.scr==='setpin2'){if(S.pin===S.pin1){S.PIN=S.pin;S.pin='';if(S.restoring){S.restoring=false;S.setup=true;S.wallet='main';S.acc=0;flash('Wallet restored. Your new PIN unlocks VAULT.');go('home')}else{makeShares();go('backup')}}else{S.pin='';S.pin1='';flash('The PINs did not match. Try again.');go('setpin')}return}
- if(S.pin===S.PIN||S.pin===DECOY){S.wallet=S.pin===S.PIN?'main':'decoy';S.acc=0;S.fails=0;S.pin='';go('home');return}
+ if(S.scr==='pin'){S.wallet='main';S.acc=0;S.fails=0;S.pin='';go('home');return}
  S.fails++;S.pin='';if(S.fails>=MAX){wipe('Ten wrong PINs.');return}
  S.wait=Date.now()+(S.fails<3?0:2**(S.fails-2)*1000);render();if(S.wait>Date.now())every(()=>{render();if(S.wait<=Date.now())clear()},500)}
 function receive(k){if(['off','wiped','boot','genuine','welcome','setpin','setpin2','backup','quiz','restore'].includes(S.scr)){flash('Finish starting VAULT first.');return}
@@ -741,7 +744,6 @@ $('tamper').addEventListener('click',()=>{buzz();HOOK.tamper&&HOOK.tamper();wipe
 $('cosign').addEventListener('click',()=>{if(!S.pendingBoard){flash('Sign the board decision on VAULT first.');return}S.pendingBoard=false;S.log.push({t:new Date().toLocaleString([], {day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}),what:S.boardWhat+', 2 of 2',ch:'Director B co-signed'});save('log',S.log.slice(-40));buzz();go('executed')});
 document.querySelectorAll('[data-req]').forEach(b=>b.addEventListener('click',()=>receive(b.dataset.req)));
 $('chan').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.ch=b.dataset.ch;document.querySelectorAll('#chan button').forEach(x=>x.setAttribute('aria-pressed',x===b));if(S.scr==='home')render()});
-$('word').addEventListener('input',e=>{S.word=e.target.value.trim()||'Edelweiss';save('word',S.word);if(['genuine','set'].includes(S.scr))render()});
 boot();
 }
 
