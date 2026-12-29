@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VAULT · Robin Lefebvre</title>
+<meta name="description" content="VAULT is a self-built hardware wallet for tokenised Swiss shares. Explore it in 3D, follow a request, see every wire, and try its screens.">
+<meta property="og:title" content="VAULT · Robin Lefebvre">
+<meta property="og:description" content="A self-built hardware wallet for tokenised Swiss shares. Interactive model and simulation.">
+<meta property="og:image" content="https://robin-lefebvre.com/og.png">
+<link rel="modulepreload" href="../aegis/three.min.js">
+<style>
+  :root{--ink:#111;--mid:#555;--quiet:#8a8a8a;--line:#e4e4e4;--red:#b3261e}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:#fff;color:var(--ink);font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;font-size:12px;line-height:1.6;letter-spacing:.04em;-webkit-font-smoothing:antialiased}
+  a{color:var(--ink);text-decoration:none;border-bottom:1px solid transparent}
+  button{font:inherit;letter-spacing:inherit;color:inherit;background:none;border:0;cursor:pointer}
+  :focus-visible{outline:1px solid var(--ink);outline-offset:2px}
+  header{display:flex;justify-content:space-between;align-items:baseline;padding:28px 32px}
+  .name{letter-spacing:.18em;text-transform:uppercase;font-size:11px}
+  nav a{margin-left:22px;color:var(--quiet);font-size:11px}
+  nav a:hover{color:var(--ink)}
+  main{max-width:1080px;margin:0 auto;padding:4vh 32px 10vh}
+  h1{font-size:11px;font-weight:400;letter-spacing:.32em;text-transform:uppercase;margin-bottom:22px}
+  .lead{font-size:15px;line-height:1.7;letter-spacing:.02em;max-width:640px;margin-bottom:44px}
+  h2{font-size:10px;font-weight:400;text-transform:uppercase;letter-spacing:.22em;color:var(--quiet);margin:72px 0 24px}
+
+  .lab{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:28px;align-items:start}
+  .bar{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;margin-bottom:12px}
+  .seg{display:flex;gap:2px;border:1px solid var(--line);padding:2px}
+  .seg button{padding:4px 10px;color:var(--quiet);font-size:11px}
+  .seg button[aria-pressed="true"]{color:var(--ink);background:#f3f3f3}
+  .seg button:hover{color:var(--ink)}
+  .seg button:disabled{opacity:.4;cursor:not-allowed}
+  .stage{position:relative;border:1px solid var(--line);height:clamp(340px,58vh,580px);overflow:hidden;background:#fff}
+  .stage canvas#gl{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+  .stage canvas#gl:active{cursor:grabbing}
+  .stage .sch,.stage .flw{position:absolute;inset:0;overflow:auto;display:none;-webkit-overflow-scrolling:touch}
+  .stage.v2 canvas#gl,.stage.vf canvas#gl,.stage.v2 .bubs,.stage.vf .bubs{display:none}
+  .stage.v2 .sch,.stage.vf .flw{display:block}
+  .sch svg{display:block;width:100%;height:100%;min-width:640px;min-height:480px}
+  .flw svg{display:block;width:100%;height:100%;min-width:640px;min-height:460px}
+  .bubs{position:absolute;inset:0;pointer-events:none}
+  .bub{position:absolute;left:0;top:0;transform:translate(-50%,calc(-100% - 10px));background:#fff;border:1px solid var(--line);padding:6px 8px 5px;font-size:10px;line-height:1.45;color:var(--mid);white-space:nowrap;pointer-events:auto;cursor:pointer;transition:border-color .2s,color .2s}
+  .bub b{display:block;font-weight:500;color:var(--ink);font-size:10.5px}
+  .bub span{display:block}
+  .bub::after{content:"";position:absolute;left:50%;bottom:-5px;width:8px;height:8px;background:#fff;border-right:1px solid var(--line);border-bottom:1px solid var(--line);transform:translateX(-50%) rotate(45deg)}
+  .bub.on{border-color:var(--ink);color:var(--ink)}
+  .bub.on::after{border-color:var(--ink)}
+  .bub[hidden]{display:none}
+  .flow{list-style:none;display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:-12px 0 14px}
+  .flow li{padding:14px 16px 15px;border:1px solid}
+  .flow b{display:block;font-weight:500;font-size:12px;margin-bottom:5px}
+  .flow .c1{background:#f0f4fa;border-color:#d6e1f0}.flow .c1 b{color:#2a5ea8}
+  .flow .c2{background:#fbf0ef;border-color:#f0d5d3}.flow .c2 b{color:#b3261e}
+  .flow .c3{background:#fcf6e6;border-color:#efe1b8}.flow .c3 b{color:#97700a}
+  .flow .c4{background:#eef6f0;border-color:#d1e7d7}.flow .c4 b{color:#1f7a43}
+  .flow span{display:block;color:var(--mid);font-size:11px;line-height:1.55}
+  .usb{color:var(--quiet);font-size:11px;margin-bottom:40px;max-width:760px}
+  .hint{position:absolute;left:12px;bottom:10px;color:var(--quiet);font-size:10px;pointer-events:none}
+  .stage.v2 .hint,.stage.vf .hint{display:none}
+  .loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--quiet);font-size:11px;pointer-events:none}
+  .info{min-height:22px;margin:12px 0 10px;color:var(--mid);max-width:720px}
+  .info b{font-weight:500;color:var(--ink)}
+
+  /* the device: VAULT's own interface, scaled from its 340 px design to this column */
+  .devwrap{width:290px;height:460px;margin-bottom:10px}
+  .devwrap>#vdev{width:340px;transform:scale(.8529);transform-origin:0 0}
+  .vnote{color:var(--quiet);font-size:10.5px;line-height:1.5;min-height:32px;margin-bottom:14px}
+  .ctl{border-top:1px solid var(--line);padding-top:14px}
+  .ctl .k{font-size:10px;text-transform:uppercase;letter-spacing:.18em;color:var(--quiet);margin:0 0 8px}
+  .ctl .seg{margin-bottom:16px}.ctl .seg button{flex:1}
+  .acts{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:16px}
+  .acts button{border:1px solid var(--line);padding:7px 8px 6px;text-align:left;font-size:11px;line-height:1.35}
+  .acts button small{display:block;color:var(--quiet);font-size:10px}
+  .acts button:hover{border-color:var(--ink)}
+  .acts button.red{color:var(--red)}.acts button.red:hover{border-color:var(--red)}
+  .ctl label{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.18em;color:var(--quiet);margin-bottom:6px}
+  .ctl input{width:100%;font:inherit;font-size:12px;padding:7px 9px;border:1px solid var(--line);margin-bottom:12px}
+  .ctl .pins{color:var(--quiet);font-size:10.5px;line-height:1.5}
+  .ctl .pins b{color:var(--ink);font-weight:500}
+
+  .stats{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+  .stat{border:1px solid var(--line);padding:16px 16px 14px}
+  .stat b{display:block;font-size:20px;font-weight:400;letter-spacing:.02em;margin-bottom:6px}
+  .stat span{color:var(--mid);font-size:11px;line-height:1.5;display:block}
+  .sale{margin-top:28px;max-width:640px;color:var(--mid)}
+  .sale a{color:var(--ink)}
+  .foot{margin-top:64px;color:var(--quiet);font-size:11px}
+
+  @media (max-width:900px){
+    .lab{grid-template-columns:1fr}
+    .stats{grid-template-columns:1fr 1fr}
+    .flow{grid-template-columns:1fr 1fr}
+    aside{max-width:290px;margin:0 auto}
+  }
+  @media (max-width:600px){
+    header{padding:20px 18px}
+    nav a{margin-left:12px}
+    main{padding:3vh 18px 8vh}
+    .lead{font-size:14px}
+    .stage{height:clamp(320px,62vh,460px)}
+    .bub{font-size:9px;padding:4px 6px 3px}.bub span{display:none}
+  }
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+#vdev.dev{position:relative;width:min(340px,86vw);aspect-ratio:54/85.6;border-radius:28px;padding:8px;background:linear-gradient(150deg,#e4e6e9,#9ea3a9 55%,#c9ccd0);box-shadow:0 40px 60px -30px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.8),inset 0 -1px 0 rgba(0,0,0,.3)}
+#vdev.dev.buzz{animation:buzz .18s}
+@keyframes buzz{25%{transform:translateX(-1.5px)}50%{transform:translateX(1.5px)}75%{transform:translateX(-1px)}}
+#vdev.dev::after{content:"";position:absolute;bottom:-3px;left:50%;width:34px;height:5px;margin-left:-17px;border-radius:3px;background:#3a3d41}
+#vdev .scr{position:relative;height:100%;border-radius:21px;color:#eef1f4;background:#000;overflow:hidden;display:flex;flex-direction:column;padding:20px 16px 16px;font-size:15px;user-select:none;-webkit-user-select:none}
+#vdev .g{background:rgba(255,255,255,.075);border:1px solid rgba(255,255,255,.14);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}
+#vdev .top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:#9aa3ad;margin-bottom:12px}
+#vdev .mark{font-weight:500;letter-spacing:.32em;color:#eef1f4;font-size:11px}
+#vdev .tag{border-radius:99px;padding:2px 10px;font-size:11.5px;white-space:nowrap}
+#vdev .scr h2{font-size:24px;line-height:1.08;margin:2px 0 6px;font-weight:300;letter-spacing:-.02em}
+#vdev .scr p{margin:0 0 8px;color:#a3abb4;font-size:13.5px}
+#vdev .ctr{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px}
+#vdev .rows{margin:4px 0 8px;border-radius:16px;padding:2px 12px}
+#vdev .row{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.08);font-size:13px}
+#vdev .row:last-child{border-bottom:0}
+#vdev .row span:first-child{color:#9aa3ad}
+#vdev .row span:last-child{text-align:right}
+#vdev .row small{color:#7f8790}
+#vdev .chk{font-size:12.5px;margin:1px 0;color:#9ee6c0}
+#vdev .chk.bad{color:#ff9d8c}
+#vdev .law{font-size:12px;color:#7f8790;margin-top:auto;padding-top:8px}
+#vdev .btn{border:1px solid rgba(255,255,255,.5);border-radius:18px;padding:12px 14px;background:rgba(240,244,248,.9);color:#000;font-weight:500;width:100%;min-height:46px}
+#vdev .ghost{background:transparent;border:0;color:#a3abb4;font-weight:400;min-height:38px;padding:6px}
+#vdev .btn.hold{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.18);color:#eef1f4;position:relative;overflow:hidden;touch-action:none}
+#vdev .hold i{position:absolute;inset:0;width:0;background:linear-gradient(90deg,rgba(47,174,107,.55),rgba(120,230,170,.8))}
+#vdev .hold.danger i{background:linear-gradient(90deg,rgba(200,55,30,.6),rgba(255,120,100,.8))}
+#vdev .hold b{position:relative;font-weight:500}
+#vdev .hold[disabled]{opacity:.4;cursor:not-allowed}
+#vdev .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:auto}
+#vdev .pad button{border-radius:16px;min-height:48px;font-size:21px;font-weight:300;color:#eef1f4}
+#vdev .dots{display:flex;gap:12px;justify-content:center;margin:10px 0 8px}
+#vdev .dots i{width:10px;height:10px;border-radius:50%;border:1px solid rgba(255,255,255,.35)}
+#vdev .dots i.on{background:#eef1f4;border-color:#eef1f4}
+#vdev .tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:auto}
+#vdev .tiles button{border-radius:16px;min-height:52px;text-align:left;padding:8px 12px;font-size:14px;color:#eef1f4}
+#vdev .tiles small{display:block;color:#9aa3ad;font-size:12px}
+#vdev .acct{display:flex;align-items:center;gap:6px;margin-bottom:8px}
+#vdev .acct button{border-radius:12px;min-width:36px;min-height:36px;color:#eef1f4}
+#vdev .acct div{flex:1;text-align:center}
+#vdev .acct b{display:block;font-weight:500;font-size:15px}
+#vdev .acct small{color:#9aa3ad;font-size:12px}
+#vdev .pips{display:flex;gap:5px;justify-content:center;margin-top:4px}
+#vdev .pips i{width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.25)}
+#vdev .pips i.on{background:#eef1f4}
+#vdev .hold-row{display:flex;flex-direction:column;gap:2px;margin-top:8px}
+#vdev .seal{width:92px;height:92px;border-radius:50%;display:grid;place-items:center;color:#9ee6c0;font-size:34px;font-weight:300;border:1px solid rgba(158,230,192,.6);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 0 40px -8px rgba(110,220,160,.5)}
+#vdev .seal.bad{border-color:rgba(255,120,100,.6);color:#ff9d8c;box-shadow:0 0 40px -8px rgba(255,110,90,.5)}
+#vdev .seal.wait{border-color:rgba(255,255,255,.4);color:#eef1f4;box-shadow:none}
+#vdev .bar{width:160px;height:3px;border-radius:2px;background:rgba(255,255,255,.14);overflow:hidden}
+#vdev .bar i{display:block;height:100%;width:0;background:#eef1f4;transition:width .35s}
+#vdev .qr{width:156px;height:156px;background:#fff;padding:8px;border-radius:12px;display:grid;grid-template-columns:repeat(25,1fr)}
+#vdev .qr i{background:#fff}
+#vdev .qr i.k{background:#000}
+#vdev .list{overflow:auto;flex:1;margin:2px -4px 6px;padding:0 4px}
+#vdev .vote{display:flex;gap:6px;margin:4px 0 8px}
+#vdev .vote button{flex:1;color:#c9d0d8;border-radius:12px;min-height:36px;font-size:13px}
+#vdev .vote button.on{background:rgba(240,244,248,.92);color:#000}
+#vdev .warn{color:#ff9d8c}
+#vdev .view{position:relative;width:170px;height:170px;border-radius:18px;overflow:hidden}
+#vdev .view::after{content:"";position:absolute;left:0;right:0;height:2px;background:#9ee6c0;animation:scan 1.4s linear infinite}
+@keyframes scan{from{top:0}to{top:100%}}
+#vdev .words{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;border-radius:16px;padding:10px 12px;font-size:13.5px;margin:4px 0 8px}
+#vdev .words span{color:#7f8790;display:inline-block;width:1.6em}
+#vdev .choice{display:grid;gap:8px;margin-top:auto}
+#vdev .choice button{border-radius:14px;min-height:44px;color:#eef1f4}
+#vdev .sig{display:flex;gap:8px;justify-content:center;margin:6px 0}
+#vdev .sig i{font-style:normal;font-size:12px;border-radius:99px;padding:3px 10px;border:1px solid rgba(255,255,255,.2);color:#9aa3ad}
+#vdev .sig i.on{border-color:rgba(158,230,192,.6);color:#9ee6c0}
+#vdev .addr{font-family:ui-monospace,Menlo,monospace;font-size:13px;line-height:1.5;word-break:break-all;border-radius:14px;padding:10px 12px;text-align:center}
+#vdev .mb{border-radius:12px;width:38px;height:32px;display:grid;place-items:center;padding:0;color:#eef1f4;font-size:14px}
+#vdev .mb i{display:block;width:14px;height:1.5px;background:currentColor;box-shadow:0 -4.5px 0 currentColor,0 4.5px 0 currentColor}
+#vdev .menu{display:grid;gap:6px}
+#vdev .menu button{display:flex;align-items:center;gap:10px;border-radius:14px;min-height:48px;padding:6px 12px;color:#eef1f4;text-align:left;font-size:14px}
+#vdev .menu button.cur{border-color:rgba(255,255,255,.45)}
+#vdev .menu small{display:block;color:#9aa3ad;font-size:12px}
+#vdev .dot{width:10px;height:10px;border-radius:50%;flex:none}
+#vdev .sec{font-size:10.5px;letter-spacing:.16em;color:#8a929b;margin:10px 0 5px}
+#vdev .tiles.t3{grid-template-columns:1fr 1fr 1fr}
+#vdev .tiles.t3 button{text-align:center;padding:8px 4px}
+#vdev .opt{display:flex;gap:6px;flex-wrap:wrap}
+#vdev .opt button{border-radius:12px;min-height:36px;padding:4px 11px;color:#c9d0d8;font-size:13px}
+#vdev .opt button.on{background:rgba(240,244,248,.92);color:#000}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <a class="name" href="/">Robin Lefebvre</a>
+  <nav><a href="/#home">home</a><a href="/#work">work</a><a href="/#papers">papers</a><a href="/#contact">contact</a></nav>
+</header>
+<main>
+  <h1>VAULT</h1>
+  <p class="lead">A self-built hardware wallet for tokenised Swiss shares: the computer or phone prepares a request, VAULT shows what is really being signed, and signs only after you press and hold.</p>
+  <ol class="flow">
+    <li class="c1"><b>1 The app asks</b><span>By USB cable, an animated QR code or a tap of the phone.</span></li>
+    <li class="c2"><b>2 VAULT checks</b><span>It applies its own rules and shows the real receiver and amount.</span></li>
+    <li class="c3"><b>3 You decide</b><span>Hold to sign or cancel. The key never leaves the secure chip.</span></li>
+    <li class="c4"><b>4 The answer goes back</b><span>Signed, by the same channel the request came in.</span></li>
+  </ol>
+  <p class="usb">VAULT has no network of its own. Prototype in progress: a Raspberry Pi Pico 2, a TROPIC01 secure chip, an NFC tag, a small camera for QR codes and a 2.8 inch touchscreen, in a 3D-printed case. The screens below are simulated; the hardware has not been tested yet.</p>
+
+  <div class="lab">
+    <div>
+      <div class="bar">
+        <div class="seg" role="group" aria-label="View">
+          <button type="button" id="v3" aria-pressed="true">3D</button>
+          <button type="button" id="vf" aria-pressed="false">Flow</button>
+          <button type="button" id="v2" aria-pressed="false">Wiring</button>
+        </div>
+        <div class="seg" role="group" aria-label="Case" id="casebar">
+          <button type="button" id="cclosed" aria-pressed="true">Closed</button>
+          <button type="button" id="copen" aria-pressed="false">Open</button>
+        </div>
+      </div>
+      <div class="stage" id="stage">
+        <canvas id="gl" aria-label="3D model of VAULT: a 3D-printed case holding a 2.8 inch screen, a Pico 2, a TROPIC01 secure chip, an NFC tag and a camera." role="img"></canvas>
+        <div class="bubs" id="bubs" aria-hidden="true"></div>
+        <div class="sch" id="sch"></div>
+        <div class="flw" id="flw"></div>
+        <p class="hint" id="hint">Drag to rotate, scroll or pinch to zoom.</p>
+        <p class="loading" id="loading">Loading the 3D model</p>
+      </div>
+      <p class="info" id="info" aria-live="polite"></p>
+    </div>
+
+    <aside aria-label="VAULT and the computer">
+      <div class="devwrap"><div class="dev" id="vdev"><div class="scr" id="scr" aria-live="polite"></div></div></div>
+      <p class="vnote" id="vnote">Simulation in your browser. Sample holdings, no real key, signature or network.</p>
+      <div class="ctl">
+        <p class="k">Connection</p>
+        <div class="seg" id="chan" role="group" aria-label="Connection"><button type="button" data-ch="usb" aria-pressed="true">USB</button><button type="button" data-ch="qr" aria-pressed="false">QR</button><button type="button" data-ch="nfc" aria-pressed="false">NFC</button></div>
+        <p class="k">The computer asks</p>
+        <div class="acts">
+          <button type="button" data-req="ok">Transfer 10 shares<small>to Holder B</small></button>
+          <button type="button" data-req="evil">Hacked computer<small>other receiver</small></button>
+          <button type="button" data-req="big">Transfer 500<small>more than you hold</small></button>
+          <button type="button" data-req="gm">General meeting<small>vote on 3 items</small></button>
+          <button type="button" data-req="issue">Issue 1,000 shares<small>board, 2 of 3</small></button>
+          <button type="button" id="cosign">Director B signs<small>on her own VAULT</small></button>
+          <button type="button" data-req="eth">Send 0.10 ETH<small>Sepolia test</small></button>
+          <button type="button" data-req="btc">Send 0.002 BTC<small>Bitcoin testnet</small></button>
+        </div>
+        <p class="k">The device</p>
+        <div class="acts">
+          <button type="button" id="power">Power on<small>security check</small></button>
+          <button type="button" id="fresh">New device<small>setup and backup</small></button>
+          <button type="button" id="lock">Lock<small>back to the PIN</small></button>
+          <button type="button" id="tamper" class="red">Open the case<small>erases the key</small></button>
+        </div>
+        <label for="word">Anti-phishing word</label>
+        <input id="word" maxlength="18" value="Edelweiss">
+        <p class="pins">Demo PINs: <b>129112</b> opens the wallet, <b>246810</b> a decoy. After three wrong tries the wait doubles; ten erase the key.</p>
+      </div>
+    </aside>
+  </div>
+
+  <h2>Inside</h2>
+  <div class="stats">
+    <div class="stat"><b>Pico 2</b><span>RP2350 main chip, with no radio: offline by design</span></div>
+    <div class="stat"><b>TROPIC01</b><span>open, auditable secure chip that keeps the key</span></div>
+    <div class="stat"><b>ST25DV64KC</b><span>NFC tag: the phone writes the request, the Pico reads it</span></div>
+    <div class="stat"><b>HM01B0</b><span>320 × 320 camera for QR codes, decoded on the Pico</span></div>
+    <div class="stat"><b>15.5 mm</b><span>3D-printed case, 56 × 92 mm, about 63 g with the boards</span></div>
+  </div>
+
+  <p class="sale">Curious to try one or build your own? <a href="/#contact">Write to me</a>.</p>
+
+  <p class="foot">Research prototype. Not audited. Synthetic data and test networks only.</p>
+</main>
+
+<script>
+/* VAULT page. The interface on the right is VAULT's own (simulated); the 3D model follows the CAD design
+   of the prototype; the wiring follows its build guide. Everything runs in this page: no device,
+   no key, no network request after loading. */
+
+const $ = s => document.querySelector(s);
+const mq = matchMedia('(prefers-reduced-motion: reduce)');
+let reduced = mq.matches;
+mq.addEventListener && mq.addEventListener('change', e => { reduced = e.matches; });
+const SVGNS = 'http://www.w3.org/2000/svg';
+
+/* ------------------------------------------------------------------ wires */
+
+const PICO = {1:'GP0',2:'GP1',3:'GND',4:'GP2',5:'GP3',6:'GP4',7:'GP5',8:'GND',9:'GP6',10:'GP7',11:'GP8',12:'GP9',13:'GND',
+  14:'GP10',15:'GP11',16:'GP12',17:'GP13',18:'GND',19:'GP14',20:'GP15',21:'GP16',22:'GP17',23:'GND',24:'GP18',25:'GP19',
+  26:'GP20',27:'GP21',28:'GND',29:'GP22',30:'RUN',31:'GP26',32:'GP27',33:'AGND',34:'GP28',35:'ADC_VREF',36:'3V3',
+  37:'3V3_EN',38:'GND',39:'VSYS',40:'VBUS'};
+const PART = {screen:'Screen', tropic:'TROPIC01', nfc:'NFC tag', camera:'Camera', tamper:'Case switch'};
+// [number, part, pin on part, Pico physical pin, colour, purpose]
+const W = [
+  [1,'screen','VCC',40,'#d7261e','Power from USB, 5 volts. The screen board makes its own 3.3 V.'],
+  [2,'screen','GND',38,'#1d1d1d','Ground for the screen.'],
+  [3,'screen','CS',22,'#c08a12','Chip select: the next bytes on SPI0 are for the display.'],
+  [4,'screen','RESET',27,'#7b7f86','Restarts the display controller at start-up.'],
+  [5,'screen','DC',26,'#2c8c43','Data or command: tells the display what each byte is.'],
+  [6,'screen','SDI',25,'#2363c4','Pixels from the Pico to the display (SPI0 out).'],
+  [7,'screen','SCK',24,'#e57c12','SPI0 clock, shared by the display and the touch layer.'],
+  [8,'screen','LED',32,'#8a4a1c','Backlight, dimmable from GP27.'],
+  [9,'screen','SDO',21,'#8d45ad','Data back from the display (SPI0 in).'],
+  [10,'screen','T_CLK',24,'#c43131','Touch layer clock, on the same SPI0 clock.'],
+  [11,'screen','T_CS',29,'#b0174a','Touch layer chip select.'],
+  [12,'screen','T_DIN',25,'#4a3fb5','Touch layer data in, on SPI0 out.'],
+  [13,'screen','T_DO',21,'#12837f','Touch layer data out, on SPI0 in.'],
+  [14,'screen','T_IRQ',31,'#5b7a12','Tells the Pico that a finger touches the screen.'],
+  [15,'tropic','SCK',14,'#e57c12','SPI1 clock for the secure chip.'],
+  [16,'tropic','SDI',15,'#2363c4','Commands from the Pico to TROPIC01 (SPI1 out), over an encrypted session.'],
+  [17,'tropic','SDO',16,'#8d45ad','Answers from TROPIC01 (SPI1 in).'],
+  [18,'tropic','CS',17,'#c08a12','Chip select for TROPIC01.'],
+  [19,'tropic','3V3',36,'#d7261e','Power for the secure chip, 3.3 volts.'],
+  [20,'tropic','GND',18,'#1d1d1d','Ground for the secure chip.'],
+  [21,'nfc','SDA',6,'#2363c4','I2C data, shared with the camera.'],
+  [22,'nfc','SCL',7,'#d9a400','I2C clock, shared with the camera.'],
+  [23,'nfc','GPO',5,'#12837f','Tells the Pico that a phone wrote or read the tag.'],
+  [24,'nfc','3V3',36,'#d7261e','Power for the NFC tag, 3.3 volts.'],
+  [25,'nfc','GND',8,'#1d1d1d','Ground for the NFC tag.'],
+  [26,'camera','SDA',6,'#2363c4','I2C data: the Pico sets up the camera.'],
+  [27,'camera','SCL',7,'#d9a400','I2C clock, shared with the NFC tag.'],
+  [28,'camera','VSYNC',9,'#c43131','Marks the start of each picture.'],
+  [29,'camera','HREF',10,'#b0174a','Marks each line of the picture.'],
+  [30,'camera','PCLK',11,'#e57c12','Pixel clock.'],
+  [31,'camera','D0',12,'#4a3fb5','Pixels, one bit at a time, read by the Pico\u2019s PIO.'],
+  [32,'camera','VCC',36,'#d7261e','Power for the camera, 3.3 volts.'],
+  [33,'camera','GND',13,'#1d1d1d','Ground for the camera.'],
+  [34,'tamper','one leg',20,'#5b7a12','Case switch, held down by the lid. Opening the case releases it, and the firmware erases the key.'],
+  [35,'tamper','other leg',23,'#1d1d1d','Case switch, other leg, to ground.'],
+].map(([id,part,pin,pico,color,purpose]) => ({id,part,pin,pico,color,purpose}));
+const WIRE = Object.fromEntries(W.map(w => [w.id, w]));
+function describe(w){
+  return `<b>Wire ${w.id}</b> \u00b7 ${PART[w.part]} ${w.pin} \u2192 Pico ${PICO[w.pico]}, pin ${w.pico}. ${w.purpose}`;
+}
+
+/* ------------------------------------------------------------------ selection */
+
+let hover = null, locked = null, partHover = null, current = '3d';
+let view3 = null, view2 = null, viewF = null;
+const views = () => [view3, view2, viewF].filter(Boolean);
+const INFO = {
+  '3d': 'Tap a label to see what each part does.',
+  'flow': 'Send a request from the panel on the right and watch where it travels.',
+  '2d': 'Point at a wire to see where it goes and what it carries.',
+};
+const PARTINFO = {
+  screen:'<b>Screen</b> \u00b7 2.8 inch, 240 \u00d7 320 pixels, ILI9341 display with a touch layer. Shows the real request; the PIN pad reshuffles after every digit.',
+  pico:'<b>Raspberry Pi Pico 2</b> \u00b7 RP2350 main chip. It runs VAULT\u2019s rules and the screens, and has no radio, so the device stays offline.',
+  tropic:'<b>TROPIC01</b> \u00b7 open, auditable secure chip. The signing key is created and kept inside it; the Pico only asks it to sign.',
+  nfc:'<b>NFC tag</b> \u00b7 ST25DV64KC. A phone writes the request into its memory; VAULT reads it, then writes the signed answer back.',
+  camera:'<b>Camera</b> \u00b7 HM01B0, 320 \u00d7 320, black and white. It reads the app\u2019s animated QR code through a window in the back.',
+  tamper:'<b>Case switch</b> \u00b7 the closed lid holds it down. Opening the case releases it, and VAULT erases its key.',
+  case:'<b>Case</b> \u00b7 3D-printed in PETG, 56 \u00d7 92 \u00d7 15.5 mm. Four screws close it and clamp the screen.',
+};
+const active = () => hover ?? locked;
+function refresh(){
+  const id = active();
+  $('#info').innerHTML = id ? describe(WIRE[id]) : partHover ? PARTINFO[partHover] : INFO[current];
+  views().forEach(v => v.highlight && v.highlight(id));
+}
+function setHover(id){ hover = id; refresh(); }
+function setLocked(id){ locked = id; refresh(); }
+function showPart(p){ partHover = p; refresh(); views().forEach(v => v.part && v.part(p)); }
+
+/* ------------------------------------------------------------------ wiring diagram */
+
+function build2D(host){
+  const L = n => [308, 70 + (n - 1) * 20], R = n => [452, 70 + (40 - n) * 20];
+  const P = n => n <= 20 ? L(n) : R(n);
+  // modules: name, title, x, y, w, h, pins (top to bottom) on their right (left modules) or left (screen) edge
+  const SCREEN_PINS = ['VCC','GND','CS','RESET','DC','SDI','SCK','LED','SDO','T_CLK','T_CS','T_DIN','T_DO','T_IRQ'];
+  const MOD = {
+    tropic:{t:'TROPIC01', x:56, y:44, w:140, pins:['CS','SCK','SDO','SDI','3V3','GND'], fill:'#2b8a4b'},
+    nfc:{t:'NFC TAG', x:56, y:194, w:140, pins:['SDA','SCL','GPO','3V3','GND'], fill:'#c8201f'},
+    camera:{t:'CAMERA', x:56, y:324, w:140, pins:['VCC','SCL','SDA','VSYNC','HREF','PCLK','D0','GND'], fill:'#2b8a4b'},
+    tamper:{t:'CASE SWITCH', x:56, y:514, w:140, pins:['one leg','other leg'], fill:'#3a3d42'},
+  };
+  const pinXY = {};
+  for (const [k, m] of Object.entries(MOD)) m.pins.forEach((p, i) => { pinXY[k + '|' + p] = [m.x + m.w + 12, m.y + 26 + i * 18]; });
+  SCREEN_PINS.forEach((p, i) => { pinXY['screen|' + p] = [568, 110 + i * 32]; });
+  const d = pts => {
+    let s = `M${pts[0][0]} ${pts[0][1]}`;
+    for (let i = 1; i < pts.length; i++){
+      const [x, y] = pts[i];
+      if (i < pts.length - 1){
+        const [px, py] = pts[i - 1], [nx, ny] = pts[i + 1], r = 4;
+        const ax = x - Math.sign(x - px) * Math.min(r, Math.abs(x - px) / 2), ay = y - Math.sign(y - py) * Math.min(r, Math.abs(y - py) / 2);
+        const bx = x + Math.sign(nx - x) * Math.min(r, Math.abs(nx - x) / 2), by = y + Math.sign(ny - y) * Math.min(r, Math.abs(ny - y) / 2);
+        s += ` L${ax} ${ay} Q${x} ${y} ${bx} ${by}`;
+      } else s += ` L${x} ${y}`;
+    }
+    return s;
+  };
+  // routes: each wire gets its own vertical lane
+  const right = W.filter(w => w.part === 'screen'), left = W.filter(w => w.part !== 'screen');
+  const route = {};
+  right.forEach((w, i) => { const [px, py] = R(w.pico), [tx, ty] = pinXY['screen|' + w.pin], lx = 462 + i * 7;
+    route[w.id] = [[px, py], [lx, py], [lx, ty], [tx, ty]]; });
+  let li = 0, top = 0;
+  for (const w of left){
+    const [tx, ty] = pinXY[w.part + '|' + w.pin];
+    if (w.pico === 36){                       // 3V3 sits on the far side of the Pico: go over the top
+      const lx = 218 + li++ * 4, over = 30 + top * 5, rx = 552 - top * 5; top++;
+      const [px, py] = R(36);
+      route[w.id] = [[tx, ty], [lx, ty], [lx, over], [rx, over], [rx, py], [px, py]];
+    } else {
+      const [px, py] = L(w.pico), lx = 218 + li++ * 4;
+      route[w.id] = [[tx, ty], [lx, ty], [lx, py], [px, py]];
+    }
+  }
+  let h = `<svg xmlns="${SVGNS}" viewBox="0 0 780 600" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" role="img" aria-label="Wiring diagram of VAULT: 35 wires from the screen, the secure chip, the NFC tag, the camera and the case switch to the Pico 2.">`;
+  h += `<style>.pn{font:8.5px ui-monospace,Menlo,monospace;fill:#fff}.pd{font:8.5px ui-monospace,Menlo,monospace;fill:#8a8a8a}
+  .ti{font-size:10px;letter-spacing:.16em;fill:#555}.w{fill:none;stroke-width:2;transition:opacity .15s}.hit{fill:none;stroke:transparent;stroke-width:9;cursor:pointer}
+  .pl{fill:none;stroke:#ffcc00;stroke-width:3.4;stroke-linecap:round}.dim{opacity:.12}</style>`;
+  h += `<text class="ti" x="380" y="16" text-anchor="middle">PICO 2</text>`;
+  h += `<rect x="365" y="38" width="30" height="16" rx="2" fill="#bdbdbd"/><text class="pd" x="380" y="49" text-anchor="middle" style="fill:#555">USB</text>`;
+  h += `<rect x="320" y="50" width="120" height="420" rx="4" fill="#1f8a4c"/>`;
+  for (let n = 1; n <= 40; n++){
+    const [x, y] = P(n), lft = n <= 20;
+    h += `<line x1="${lft ? 308 : 440}" y1="${y}" x2="${lft ? 320 : 452}" y2="${y}" stroke="#c9a227" stroke-width="2"/>`;
+    h += `<text class="pn" x="${lft ? 325 : 435}" y="${y + 3}" text-anchor="${lft ? 'start' : 'end'}">${lft ? n + ' ' + PICO[n] : PICO[n] + ' ' + n}</text>`;
+  }
+  h += `<text class="ti" x="670" y="80" text-anchor="middle">SCREEN 2.8 IN</text><rect x="580" y="90" width="180" height="470" rx="4" fill="#c8201f"/>`;
+  SCREEN_PINS.forEach((p, i) => { const [x, y] = pinXY['screen|' + p];
+    h += `<line x1="${x}" y1="${y}" x2="580" y2="${y}" stroke="#c9a227" stroke-width="2"/><text class="pn" x="586" y="${y + 3}">${i + 1} ${p}</text>`; });
+  for (const [k, m] of Object.entries(MOD)){
+    const hh = m.pins.length * 18 + 16;
+    h += `<text class="ti" x="${m.x}" y="${m.y - 6}">${m.t}</text><rect x="${m.x}" y="${m.y}" width="${m.w}" height="${hh}" rx="4" fill="${m.fill}"/>`;
+    m.pins.forEach((p, i) => { const [x, y] = pinXY[k + '|' + p];
+      h += `<line x1="${m.x + m.w}" y1="${y}" x2="${x}" y2="${y}" stroke="#c9a227" stroke-width="2"/><text class="pn" x="${m.x + m.w - 6}" y="${y + 3}" text-anchor="end">${p}</text>`; });
+  }
+  h += `<g id="wires">`;
+  for (const w of W) h += `<path class="w" data-id="${w.id}" d="${d(route[w.id])}" stroke="${w.color}"/>`;
+  h += `</g><g id="pulses"></g><g id="hits">`;
+  for (const w of W) h += `<path class="hit" data-id="${w.id}" d="${d(route[w.id])}"><title>Wire ${w.id}</title></path>`;
+  h += `</g></svg>`;
+  host.innerHTML = h;
+  const svg = host.querySelector('svg');
+  const paths = Object.fromEntries([...svg.querySelectorAll('#wires path')].map(p => [p.dataset.id, p]));
+  svg.querySelectorAll('.hit').forEach(p => {
+    const id = +p.dataset.id;
+    p.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') setHover(id); });
+    p.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') setHover(null); });
+    p.addEventListener('click', e => { e.stopPropagation(); setLocked(locked === id ? null : id); });
+  });
+  svg.addEventListener('click', () => setLocked(null));
+  const layer = svg.querySelector('#pulses');
+  let anims = [], raf = 0;
+  function frame(t){
+    anims = anims.filter(a => { const k = (t - a.t0) / a.dur;
+      if (k >= 1){ a.el.remove(); return false; }
+      if (k >= 0){ a.el.style.display = ''; a.el.setAttribute('stroke-dashoffset', String(-(k * (a.len + 16)) + 16)); }
+      return true; });
+    raf = anims.length ? requestAnimationFrame(frame) : 0;
+  }
+  return {
+    highlight(id){
+      for (const w of W){ const p = paths[w.id]; p.classList.toggle('dim', id !== null && id !== w.id); p.style.strokeWidth = id === w.id ? '3.4' : ''; }
+    },
+    pulse(ids){
+      if (reduced) return;
+      const now = performance.now();
+      for (const id of ids){ const src = paths[id], len = src.getTotalLength();
+        const el = document.createElementNS(SVGNS, 'path'); el.setAttribute('d', src.getAttribute('d')); el.setAttribute('class', 'pl');
+        el.setAttribute('stroke-dasharray', `14 ${len + 40}`); el.style.display = 'none'; layer.appendChild(el);
+        anims.push({el, len, t0: now, dur: 650}); }
+      if (!raf && anims.length) raf = requestAnimationFrame(frame);
+    },
+  };
+}
+
+/* ------------------------------------------------------------------ the device screen, mirrored for the 3D model and the flow view (240 x 320) */
+
+const LCD = document.createElement('canvas'); LCD.width = 240; LCD.height = 320;
+function mirror(){
+  const g = LCD.getContext('2d'), scr = $('#scr');
+  g.fillStyle = '#000'; g.fillRect(0, 0, 240, 320);
+  const bg = getComputedStyle(scr).backgroundImage.match(/rgba?\([^)]*\)/);
+  if (bg && !/^rgb\(0, 0, 0\)$/.test(bg[0])){
+    const gr = g.createRadialGradient(120, -20, 10, 120, -20, 260); gr.addColorStop(0, bg[0]); gr.addColorStop(1, '#000');
+    g.fillStyle = gr; g.fillRect(0, 0, 240, 320);
+  }
+  const f = (w, s) => `${w} ${s}px "Helvetica Neue", Helvetica, Arial, sans-serif`;
+  g.textBaseline = 'top';
+  const tag = scr.querySelector('.top .tag'), mark = scr.querySelector('.mark');
+  if (mark){ g.fillStyle = '#eef1f4'; g.font = f(500, 9); g.letterSpacing = '3px'; g.fillText('VAULT', 12, 12); g.letterSpacing = '0px'; }
+  if (tag){ g.font = f(400, 9); const w = g.measureText(tag.textContent).width + 14;
+    g.strokeStyle = 'rgba(255,255,255,.3)'; g.beginPath(); g.roundRect(228 - w, 8, w, 16, 8); g.stroke(); g.fillStyle = '#9aa3ad'; g.fillText(tag.textContent, 235 - w, 12); }
+  let y = 36;
+  const wrap = (text, size, color, weight = 300, maxLines = 2) => {
+    g.font = f(weight, size); g.fillStyle = color; const words = text.split(/\s+/); let line = '', n = 0;
+    for (const wd of words){ const t = line ? line + ' ' + wd : wd;
+      if (g.measureText(t).width > 216 && line){ g.fillText(line, 12, y); y += size * 1.2; line = wd; if (++n >= maxLines) return; } else line = t; }
+    if (line){ g.fillText(line, 12, y); y += size * 1.25; }
+  };
+  for (const el of scr.querySelectorAll(':scope > p, :scope > h2, .ctr > h2, .ctr > p, .rows .row, .chk, .acct b, .pad, .seal, .qr, .dots, .words, .tiles, .choice, .hold-row, :scope > .btn')){
+    if (y > 300) break;
+    if (el.matches('h2')) wrap(el.textContent, 17, '#eef1f4', 300);
+    else if (el.matches('.acct b')) wrap(el.textContent, 14, '#eef1f4', 500, 1);
+    else if (el.matches('p')) wrap(el.textContent, 9, '#a3abb4', 400, 2);
+    else if (el.matches('.row')){ const [a, b] = el.children; g.font = f(400, 9); g.fillStyle = '#9aa3ad'; g.fillText(a.textContent, 14, y);
+      g.fillStyle = '#eef1f4'; const v = b.textContent; g.fillText(v, 226 - g.measureText(v).width, y); y += 15; }
+    else if (el.matches('.chk')){ wrap(el.textContent, 8.5, el.classList.contains('bad') ? '#ff9d8c' : '#9ee6c0', 400, 1); }
+    else if (el.matches('.seal')){ g.strokeStyle = el.classList.contains('bad') ? '#ff9d8c' : '#9ee6c0'; g.lineWidth = 1.5; g.beginPath(); g.arc(120, y + 28, 26, 0, 7); g.stroke();
+      g.fillStyle = g.strokeStyle; g.font = f(300, 22); g.textAlign = 'center'; g.fillText(el.textContent, 120, y + 17); g.textAlign = 'left'; y += 62; }
+    else if (el.matches('.qr')){ const cells = el.children; g.fillStyle = '#fff'; g.fillRect(72, y, 96, 96);
+      g.fillStyle = '#000'; for (let i = 0; i < cells.length; i++) if (cells[i].classList.contains('k')) g.fillRect(76 + (i % 25) * 3.5, y + 4 + Math.floor(i / 25) * 3.5, 3.5, 3.5); y += 102; }
+    else if (el.matches('.dots')){ for (let i = 0; i < 6; i++){ g.beginPath(); g.arc(80 + i * 16, y + 6, 4, 0, 7);
+      g.fillStyle = el.children[i].classList.contains('on') ? '#eef1f4' : 'transparent'; g.fill(); g.strokeStyle = '#888'; g.lineWidth = 1; g.stroke(); } y += 18; }
+    else if (el.matches('.pad')){ const b = [...el.children]; const y0 = Math.max(y, 150);
+      b.forEach((k, i) => { const cx = 12 + (i % 3) * 74, cy = y0 + Math.floor(i / 3) * 40;
+        g.fillStyle = 'rgba(255,255,255,.1)'; g.beginPath(); g.roundRect(cx, cy, 68, 34, 8); g.fill();
+        g.fillStyle = '#eef1f4'; g.font = f(300, 15); g.textAlign = 'center'; g.fillText(k.textContent, cx + 34, cy + 9); g.textAlign = 'left'; }); y = 320; }
+    else { // tiles, choices, words, buttons
+      const items = el.matches('.hold-row') ? [el.querySelector('.btn')] : el.matches('.btn') ? [el] : [...el.children];
+      const y0 = Math.max(y + 4, el.matches('.tiles, .choice, .hold-row, .btn') ? 320 - 8 - Math.ceil(items.length / (el.matches('.tiles') ? (el.classList.contains('t3') ? 3 : 2) : 1)) * 30 : y);
+      const cols = el.matches('.tiles') ? (el.classList.contains('t3') ? 3 : 2) : el.matches('.words') ? 2 : 1;
+      items.forEach((k, i) => { if (!k) return; const cw = (216 - (cols - 1) * 6) / cols, cx = 12 + (i % cols) * (cw + 6), cy = y0 + Math.floor(i / cols) * 30;
+        const solid = k.classList && k.classList.contains('btn') && !k.classList.contains('hold');
+        g.fillStyle = solid ? 'rgba(240,244,248,.92)' : 'rgba(255,255,255,.1)'; g.beginPath(); g.roundRect(cx, cy, cw, 25, 8); g.fill();
+        g.fillStyle = solid ? '#000' : '#eef1f4'; g.font = f(400, 9.5);
+        const t = (k.firstChild && k.firstChild.textContent || k.textContent).trim().slice(0, 28); g.textAlign = 'center'; g.fillText(t, cx + cw / 2, cy + 8); g.textAlign = 'left'; });
+      y = y0 + Math.ceil(items.length / cols) * 30;
+    }
+  }
+}
+
+/* ------------------------------------------------------------------ flow view */
+
+function buildFlow(host){
+  const t = (x, y, s, cls, a = 'start') => `<text class="${cls}" x="${x}" y="${y}" text-anchor="${a}">${s}</text>`;
+  let h = `<svg viewBox="0 0 780 500" xmlns="${SVGNS}" role="img" aria-label="How a request travels: the app sends it to VAULT by USB, QR code or NFC; VAULT shows it, you decide, and the signed answer goes back by the same channel.">`;
+  h += `<style>.ft{font-size:10px;letter-spacing:.16em;fill:#555}.fs{font-size:11px;fill:#555}.fq{font-size:10px;fill:#8a8a8a}.fb{font-size:12px;fill:#111}
+  .fl{fill:none;stroke:#d8d8d8;stroke-width:1.6;transition:stroke .2s}.fl.on{stroke:#111}.fx{fill:none;stroke:#e4e4e4;stroke-width:1;transition:stroke .2s}.fx.on{stroke:#111}
+  .fd{fill:#ffcc00;stroke:#111;stroke-width:.6}.s1{fill:#2a5ea8}.s2{fill:#b3261e}.s3{fill:#97700a}.s4{fill:#1f7a43}.fn{font-size:12px;font-weight:500}.ch{font-size:11px;fill:#8a8a8a}.ch.on{fill:#111}</style>`;
+  h += `<rect class="fx" id="fbox-pc" x="30" y="60" width="250" height="380"/>` + t(46, 82, 'COMPUTER OR PHONE', 'ft');
+  h += `<rect x="58" y="112" width="194" height="118" rx="4" fill="#fff" stroke="#bdbdbd"/><rect x="66" y="120" width="178" height="100" fill="#f6f6f6"/><path d="M44 230h222l10 14H34z" fill="#e9e9e9" stroke="#bdbdbd"/>`;
+  h += t(155, 150, 'VAULT app', 'fq', 'middle') + `<text class="fb" id="fpc1" x="155" y="176" text-anchor="middle">Ready</text><text class="fs" id="fpc2" x="155" y="196" text-anchor="middle">pick a request</text>`;
+  h += `<rect x="120" y="290" width="70" height="128" rx="10" fill="#fff" stroke="#bdbdbd"/><rect x="126" y="300" width="58" height="104" rx="3" fill="#f6f6f6"/>` + t(155, 356, 'phone', 'fq', 'middle');
+  h += `<rect class="fx" id="fbox-vault" x="500" y="24" width="250" height="452"/>` + t(516, 46, 'VAULT', 'ft');
+  h += `<rect x="533" y="64" width="184" height="290" rx="10" fill="#dfe1e4" stroke="#bdbdbd"/><rect x="545" y="80" width="160" height="214" fill="#000"/><image id="flcd" x="545" y="80" width="160" height="214" preserveAspectRatio="none"/>`;
+  h += t(516, 384, '2 Checks and shows', 'fn s2') + t(516, 401, 'the real receiver and amount.', 'fs');
+  h += t(516, 424, '3 You decide', 'fn s3') + t(516, 441, 'Hold to sign, or cancel.', 'fs');
+  h += `<defs><marker id="fm" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#d8d8d8"/></marker><marker id="fmon" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#111"/></marker></defs>`;
+  const CH = {usb:{y:150, from:282, label:'USB cable'}, qr:{y:230, from:282, label:'animated QR code'}, nfc:{y:350, from:192, label:'NFC tap'}};
+  for (const [k, c] of Object.entries(CH)){
+    h += `<path class="fl" id="fl-${k}" d="M${c.from} ${c.y}H498" marker-end="url(#fm)"/>` + `<text class="ch" id="fc-${k}" x="${(c.from + 498) / 2}" y="${c.y - 8}" text-anchor="middle">${c.label}</text>`;
+  }
+  h += t(390, 470, '1 The app asks \u00b7 4 the signed answer comes back the same way', 'fs', 'middle');
+  h += `<g id="fdots"></g></svg>`;
+  host.innerHTML = h;
+  const svg = host.querySelector('svg'), flcd = svg.querySelector('#flcd'), dots = svg.querySelector('#fdots');
+  let anims = [], raf = 0, ch = 'usb';
+  function frame(tm){
+    anims = anims.filter(a => { const k = (tm - a.t0) / a.dur; if (k >= 1){ a.el.remove(); return false; }
+      const p = a.path.getPointAtLength((a.rev ? 1 - Math.max(0, k) : Math.max(0, k)) * a.len); a.el.setAttribute('cx', p.x); a.el.setAttribute('cy', p.y); return true; });
+    raf = anims.length ? requestAnimationFrame(frame) : 0;
+  }
+  function travel(path, rev){ if (reduced) return;
+    const el = document.createElementNS(SVGNS, 'circle'); el.setAttribute('r', '4.5'); el.setAttribute('class', 'fd'); dots.appendChild(el);
+    anims.push({el, path, rev, len: path.getTotalLength(), t0: performance.now(), dur: 750}); if (!raf) raf = requestAnimationFrame(frame); }
+  function channel(c){ ch = c;
+    for (const k of Object.keys(CH)){ const on = k === c; svg.querySelector('#fl-' + k).classList.toggle('on', on);
+      svg.querySelector('#fl-' + k).setAttribute('marker-end', `url(#${on ? 'fmon' : 'fm'})`); svg.querySelector('#fc-' + k).classList.toggle('on', on); } }
+  channel('usb');
+  return {
+    screen(){ const u = LCD.toDataURL(); flcd.setAttribute('href', u); },
+    channel,
+    flow(step, c){
+      channel(c);
+      const [a, b] = step === 'request' ? ['Request sent', 'by ' + CH[c].label] : step === 'answer' ? ['Signed answer received', 'by ' + CH[c].label] : step === 'refused' ? ['Refused on VAULT', 'nothing was signed'] : ['Ready', 'pick a request'];
+      svg.querySelector('#fpc1').textContent = a; svg.querySelector('#fpc2').textContent = b;
+      svg.querySelector('#fbox-pc').classList.toggle('on', step !== 'request');
+      svg.querySelector('#fbox-vault').classList.toggle('on', step === 'request');
+      if (step === 'request') travel(svg.querySelector('#fl-' + c), false);
+      if (step === 'answer') travel(svg.querySelector('#fl-' + c), true);
+    },
+  };
+}
+
+/* ------------------------------------------------------------------ hooks from VAULT's interface */
+
+let mirrorPending = false;
+window.vaultHook = {
+  render(){ if (mirrorPending) return; mirrorPending = true;
+    requestAnimationFrame(() => { mirrorPending = false; mirror(); views().forEach(v => v.screen && v.screen()); }); },
+  flow(step, ch){
+    viewF && viewF.flow(step, ch);
+    view3 && view3.flow && view3.flow(step, ch);
+    const ids = {usb: [], qr: [26, 27, 28, 29, 30, 31], nfc: [21, 22, 23]}[ch] || [];
+    view2 && view2.pulse([...ids, 6, 7, 16, 17]);
+  },
+  tamper(){ view3 && view3.open && view3.open(true); view2 && view2.pulse([34]); },
+};
+
+{
+const $=i=>document.getElementById(i),scr=$('scr'),dev=$('vdev'),HOOK=window.vaultHook||(window.vaultHook={});
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const load=k=>{try{return JSON.parse(localStorage.getItem('vault-'+k))}catch(e){return null}};
+const save=(k,v)=>{try{localStorage.setItem('vault-'+k,JSON.stringify(v))}catch(e){}};
+const DECOY='246810',MAX=10,NOTE='Prototype simulator: sample holdings, no real keys, signatures or network.';
+const S={scr:'boot',ch:'usb',pin:'',pin1:'',pad:[],fails:0,wait:0,wallet:'main',acc:0,req:null,votes:{},log:load('log')||[],word:load('word')||'Edelweiss',PIN:'129112',timers:[],cos:{},quiz:null,share:0};
+$('word').value=S.word;
+const ACC={main:[
+ {name:'Personal',sub:'Shares and crypto',rows:[['Muster Immobilien AG','120 shares'],['Test CHF','4,250.00'],['Ether','0.85 ETH'],['Bitcoin','0.0150 BTC']],shares:120,chf:4250,eth:.85,btc:.015,glow:'rgba(52,100,215,.5)',dot:'#6b95ff',co:'Muster Immobilien AG',addr:'0xD629f3A1b07c55E21d9a4C8e3B1f0a92cBf9',board:false},
+ {name:'Board',sub:'Muster Immobilien AG, 2 of 3',rows:[['Treasury, test CHF','50,000.00'],['Treasury, Ether','2.00 ETH'],['Role','Director'],['Co-signers','Director B, Director C']],shares:0,chf:50000,eth:2,btc:0,glow:'rgba(25,150,105,.48)',dot:'#3fcf8e',addr:'0x4b1Ae90C2d73f8E6a015bD39e7C41F68a2D1',board:true},
+ {name:'Token test',sub:'Real-estate tokens',rows:[['ZRH-001','25 tokens'],['Ether','0.12 ETH']],shares:25,chf:0,eth:.12,btc:0,glow:'rgba(205,120,40,.5)',dot:'#f0a24a',co:'ZRH-001 real estate',tok:'tokens',addr:'0x91cE07B5aD2e4f18C3b6097d5Ea1F2c48b7E',board:false}],
+ decoy:[{name:'Personal',sub:'Shares and crypto',rows:[['Ether','0.04 ETH']],shares:0,chf:0,eth:.04,btc:0,glow:'rgba(52,100,215,.5)',dot:'#6b95ff',addr:'0x2Fa9d41C0b87e3A6159D2c7E4b08F1a63D95',board:false}]};
+const acct=()=>ACC[S.wallet][S.acc];
+const AS={shares:{l:'Shares',amts:[5,10,50]},chf:{l:'Test CHF',u:'CHF',amts:[100,500,1000]},eth:{l:'ETH',u:'ETH',amts:[.01,.1,.5]},btc:{l:'BTC',u:'BTC',amts:[.001,.002,.01]}};
+const TO={shares:[['Holder B','0x9462\u20260A60'],['Holder C','0x3B7d\u202619F2']],eth:[['Anna, saved','0x1C5b\u20269e02'],['Own exchange account','0xE41a\u20267c3D']],btc:[['Anna, saved','tb1q7x\u2026k4m9'],['Own exchange account','tb1qa3\u20260p8z']]};TO.chf=TO.eth;
+const assets=a=>['shares','chf','eth','btc'].filter(k=>a[k]>0);
+const RATE=3000,fmt=(v,u)=>u==='CHF'?v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):String(+v.toFixed(4));
+const opt=(grp,key,vals,cur,lab)=>`<div class="opt">${vals.map(v=>`<button class="g${String(v)===String(cur)?' on':''}" data-grp="${grp}" data-k="${key}" data-val="${v}" aria-pressed="${String(v)===String(cur)}">${esc(lab?lab(v):v)}</button>`).join('')}</div>`;
+const MENU_OK=['home','recv','send','swap','log','logqr','set','about'];
+const R={
+ ok:{kind:'tx',title:'Transfer 10 shares',co:'Muster Immobilien AG',n:10,to:'Holder B',addr:'0x9462…0A60',app:'Holder B',law:'Transfer of ledger-based securities, art. 973d\u2013973f CO'},
+ evil:{kind:'tx',title:'Transfer 10 shares',co:'Muster Immobilien AG',n:10,to:'Unknown address',addr:'0x7f3e…c41d',app:'Holder B',law:'Transfer of ledger-based securities, art. 973d\u2013973f CO'},
+ big:{kind:'tx',title:'Transfer 500 shares',co:'Muster Immobilien AG',n:500,to:'Holder B',addr:'0x9462…0A60',app:'Holder B',law:'Transfer of ledger-based securities, art. 973d\u2013973f CO'},
+ gm:{kind:'gm',title:'Annual general meeting',co:'Muster Immobilien AG',items:['Approve the 2026 annual accounts','Discharge the board of directors','Elect the auditor'],law:'Votes by electronic means, art. 701c\u2013701d CO'},
+ issue:{kind:'board',title:'Issue 1,000 new shares',co:'Muster Immobilien AG',n:1000,law:'Board decision under the articles, recorded in the share register'},
+ eth:{kind:'coin',title:'Send 0.10 ETH',asset:'eth',amt:.1,unit:'ETH',to:'0x1C5b…9e02',fee:'0.0003 ETH',net:'Sepolia'},
+ btc:{kind:'coin',title:'Send 0.002 BTC',asset:'btc',amt:.002,unit:'BTC',to:'tb1q7x…k4m9',fee:'0.00002 BTC',net:'Bitcoin testnet'}};
+const WL='amber,anchor,birch,canyon,cedar,citadel,cobalt,crystal,delta,ember,falcon,fjord,glacier,granite,harbor,horizon,island,juniper,lantern,ledger,lumen,marble,meadow,meteor,nectar,orbit,pebble,piano,quartz,raven,ridge,saffron,signal,silver,summit,tundra,velvet,violet,willow,zenith'.split(',');
+const chName={usb:'USB',qr:'QR',nfc:'NFC'};
+const buzz=()=>{dev.classList.remove('buzz');void dev.offsetWidth;dev.classList.add('buzz');try{navigator.vibrate&&navigator.vibrate(25)}catch(e){}};
+const shuffle=()=>{const a=[...'0123456789'];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}S.pad=a};
+const clear=()=>{S.timers.forEach(t=>{clearInterval(t);clearTimeout(t)});S.timers=[]};
+const later=(f,ms)=>S.timers.push(setTimeout(f,ms));
+const every=(f,ms)=>S.timers.push(setInterval(f,ms));
+const top=r=>`<div class="top"><span style="display:flex;align-items:center;gap:10px">${S.unlocked&&MENU_OK.includes(S.scr)?'<button class="mb g" data-a="menu" aria-label="Open menu"><i></i></button>':''}<span class="mark">VAULT</span></span><span class="tag g">${esc(r)}</span></div>`;
+const holdBtn=(on,label,off,danger)=>`<div class="hold-row"><button class="btn hold g${danger?' danger':''}" id="hold"${on?'':' disabled'}><i id="hf"></i><b>${on?label:off}</b></button><button class="btn ghost" data-a="refuse">Cancel</button></div>`;
+function qr(seed){let h=0;for(const c of seed)h=(h*31+c.charCodeAt(0))>>>0;const f=(x,y,ox,oy)=>{const dx=x-ox,dy=y-oy;if(dx<0||dy<0||dx>6||dy>6)return null;return dx===0||dy===0||dx===6||dy===6||(dx>1&&dx<5&&dy>1&&dy<5)};const o=[];
+ for(let y=0;y<25;y++)for(let x=0;x<25;x++){let k=f(x,y,0,0);if(k===null)k=f(x,y,18,0);if(k===null)k=f(x,y,0,18);if(k===null){h=(h*1103515245+12345)>>>0;k=(h>>16)&1}o.push(k?'<i class="k"></i>':'<i></i>')}
+ return `<div class="qr" role="img" aria-label="QR code, illustration">${o.join('')}</div>`}
+function checks(r){const a=acct(),c=[];
+ if(r.kind==='tx'){c.push(r.to==='Unknown address'?['Receiver is not on the issuer\u2019s allowlist',0]:['Receiver on the issuer\u2019s allowlist',1]);
+  c.push(r.n>a.shares?[`Balance too low: this account holds ${a.shares}`,0]:['Within this account\u2019s balance',1]);c.push(['Share register open',1]);
+  if(r.to!==r.app)c.push([`The app said \u201c${r.app}\u201d. This is what will be signed.`,0])}
+ if(r.kind==='coin'){c.push(r.amt>a[r.asset]?[`Balance too low: ${a[r.asset]} ${r.unit}`,0]:['Within balance',1]);c.push(['Receiver address shown in full on request',1])}
+ if(r.kind==='swap'){c.push(r.amt>a[r.asset]?[`Balance too low: ${a[r.asset]} ${r.unit}`,0]:['Within balance',1]);c.push(['Exchange contract on VAULT\u2019s verified list',1])}
+ if(a.board&&(r.kind==='coin'||r.kind==='swap'))c.push(['A second director must sign after you',1]);
+ if(r.kind==='board'){c.push(a.board?['This account is a board signer',1]:['Switch to the Board account to sign',0]);c.push(['Issuance allowed by the articles',1])}
+ return c}
+function render(){const r=S.req,a=acct();let h='';
+ switch(S.scr){
+ case 'off':h='';break;
+ case 'wiped':h=`<div class="ctr"><div class="seal bad">!</div><h2>Keys erased</h2><p>${esc(S.why)}</p><p>Restore from your backup shares.</p></div><button class="btn" data-a="fresh">Set up again</button>`;break;
+ case 'boot':h=`${top('Starting')}<div class="ctr"><div class="mark" style="font-size:16px">VAULT</div><p id="bt">Checking firmware signature</p><div class="bar"><i id="bb"></i></div></div>`;break;
+ case 'genuine':h=`${top('Verified')}<div class="ctr"><div class="seal">\u2713</div><h2>Genuine VAULT</h2><p>Firmware and the secure chip verified.</p><p>Your word: <b style="color:#eef1f4">${esc(S.word)}</b></p><p style="font-size:12.5px">Not your word? Unplug it. It is not your device.</p></div><button class="btn" data-a="topin">Continue</button>`;break;
+ case 'welcome':h=`${top('New device')}<div class="ctr"><h2>Welcome to VAULT</h2><p>Create a new wallet, or restore one from your backup shares.</p></div><div class="choice"><button class="g" data-a="create">Create a new wallet</button><button class="g" data-a="restore">Restore from shares</button></div>`;break;
+ case 'setpin':case 'setpin2':case 'pin':{const wait=S.scr==='pin'&&S.wait>Date.now(),title=S.scr==='setpin'?'Choose a PIN':S.scr==='setpin2'?'Repeat the PIN':'Enter PIN',sub=S.scr==='pin'?(wait?`<span class="warn">Wrong PIN. Wait ${Math.ceil((S.wait-Date.now())/1000)} s.</span>`:'The keys move after every digit.'):'Six digits. The keys move after every digit.';
+  h=`${top(S.scr==='pin'?(S.fails?`${MAX-S.fails} tries left`:'Locked'):'Setup')}<h2>${title}</h2><p>${sub}</p><div class="dots">${[0,1,2,3,4,5].map(i=>`<i class="${i<S.pin.length?'on':''}"></i>`).join('')}</div><div class="pad">${S.pad.slice(0,9).map(d=>`<button class="g" data-d="${d}"${wait?' disabled':''}>${d}</button>`).join('')}<button class="g" data-a="del" aria-label="delete">\u232b</button><button class="g" data-d="${S.pad[9]}"${wait?' disabled':''}>${S.pad[9]}</button><button class="g" data-a="clr" aria-label="clear">C</button></div>`;break}
+ case 'backup':{const w=S.shares[S.share];h=`${top('Backup')}<h2>Share ${S.share+1} of 3</h2><p>Any two shares restore the wallet. Write this one down and keep it apart from the others.</p><div class="words g">${w.map((x,i)=>`<div><span>${i+1}</span>${x}</div>`).join('')}</div><button class="btn" data-a="nextshare" style="margin-top:auto">${S.share<2?'Next share':'Check my backup'}</button>`;break}
+ case 'quiz':{const q=S.quiz;h=`${top('Backup')}<h2>Check share ${q.s+1}</h2><p>Which is word ${q.i+1}?</p><div class="choice">${q.opts.map(o=>`<button class="g" data-q="${o}">${o}</button>`).join('')}</div>`;break}
+ case 'restore':h=`${top('Restore')}<div class="ctr"><h2>Enter two shares</h2><p>On the real device you type the words here. In this simulator, the panel fills them in.</p></div><button class="btn" data-a="restored">Use sample shares</button>`;break;
+ case 'home':h=`${top('Sepolia test')}<div class="acct"><div><b>${esc(a.name)}</b><small>${esc(a.sub)}</small></div></div><div class="rows g">${a.rows.map(x=>`<div class="row"><span>${esc(x[0])}</span><span>${esc(x[1])}</span></div>`).join('')}</div><p style="font-size:12.5px">Waiting for a request by ${chName[S.ch]}.</p><div class="tiles t3"><button class="g" data-a="send">Send</button><button class="g" data-a="recv">Receive</button><button class="g" data-a="swap">Swap</button></div>`;break;
+ case 'menu':{const list=ACC[S.wallet];h=`<div class="top"><span class="mark">VAULT</span><button class="mb g" data-a="home" aria-label="Close menu">\u2715</button></div><div class="sec">ACCOUNTS</div><div class="menu">${list.map((x,i)=>`<button class="g${i===S.acc?' cur':''}" data-acc="${i}"><span class="dot" style="background:${x.dot}"></span><span>${esc(x.name)}<small>${esc(x.sub)}</small></span></button>`).join('')}</div><div class="sec">DEVICE</div><div class="tiles" style="margin-top:0"><button class="g" data-a="log">Log<small>${S.log.length} signed</small></button><button class="g" data-a="set">Settings<small>Word, backup, wipe</small></button><button class="g" data-a="about">About<small>Chips, firmware</small></button><button class="g" data-a="lockdev">Lock<small>Back to PIN</small></button></div>`;break}
+ case 'send':{const f=S.f,u=AS[f.asset].u||(a.tok||'shares');h=`${top(a.name)}<h2>Send</h2><div class="sec">ASSET</div>${opt('f','asset',assets(a),f.asset,v=>v==='shares'?(a.tok?'Tokens':'Shares'):AS[v].l)}<div class="sec">AMOUNT</div>${opt('f','amt',AS[f.asset].amts,f.amt,v=>v+' '+u)}<div class="sec">TO</div>${opt('f','to',TO[f.asset].map(x=>x[0]),f.to)}<p style="font-size:12.5px;margin-top:10px">${f.asset==='shares'?'Shares go only to holders on the issuer\u2019s allowlist.':'Saved addresses only. New ones are checked on screen.'}${a.board?' Needs 2 of 3 directors.':''}</p><div class="hold-row" style="margin-top:auto"><button class="btn" data-a="sendrev">Review</button><button class="btn ghost" data-a="home">Cancel</button></div>`;break}
+ case 'swap':{const w=S.w,pa=['eth','chf'].filter(k=>a[k]>0),toU=w.asset==='eth'?'CHF':'ETH',get=w.asset==='eth'?w.amt*RATE:w.amt/RATE;h=`${top(a.name)}<h2>Swap</h2><div class="sec">PAY WITH</div>${opt('w','asset',pa,w.asset,v=>AS[v].l)}<div class="sec">AMOUNT</div>${opt('w','amt',AS[w.asset].amts,w.amt,v=>v+' '+AS[w.asset].u)}<div class="rows g" style="margin-top:10px"><div class="row"><span>You get about</span><span>${fmt(get,toU)} ${toU==='CHF'?'test CHF':'ETH'}</span></div><div class="row"><span>Price</span><span>1 ETH = 3,000 test CHF<br><small>Sample price</small></span></div></div><p style="font-size:12.5px">Shares can\u2019t be swapped: their transfer rules apply.${a.board?' Needs 2 of 3 directors.':''}</p><div class="hold-row" style="margin-top:auto"><button class="btn" data-a="swaprev">Review</button><button class="btn ghost" data-a="home">Cancel</button></div>`;break}
+ case 'recv':h=`${top(a.name)}<h2>Receive</h2><p>Compare this address with the one your computer shows, character by character.</p><div class="ctr">${qr(a.addr)}<div class="addr g">${esc(a.addr)}</div></div><button class="btn" data-a="home">Done</button>`;break;
+ case 'scanin':h=`${top('QR, no cable')}<div class="ctr"><div class="view g"></div><h2 style="font-size:19px">Scan the app\u2019s code</h2><p id="pr">Receiving part 1 of 4</p><div class="bar"><i id="bb"></i></div></div>`;break;
+ case 'tapin':h=`${top('NFC tap')}<div class="ctr"><div class="seal wait">)))</div><h2 style="font-size:19px">Hold on the phone</h2><p id="pr">Reading the request</p><div class="bar"><i id="bb"></i></div></div>`;break;
+ case 'review':{const c=checks(r),ok=c.every(x=>x[1]);let rows='';
+  if(r.kind==='tx')rows=`<div class="row"><span>To</span><span>${esc(r.to)}<br><small>${r.addr}</small></span></div><div class="row"><span>Kind</span><span>Registered shares</span></div><div class="row"><span>From</span><span>${esc(a.name)}</span></div>`;
+  if(r.kind==='swap')rows=`<div class="row"><span>You pay</span><span>${r.amt} ${r.unit}</span></div><div class="row"><span>You get at least</span><span>${r.min} ${r.getUnit}<br><small>0.5% price tolerance</small></span></div><div class="row"><span>Route</span><span>Sample exchange, Sepolia</span></div><div class="row"><span>From</span><span>${esc(a.name)}</span></div>`;
+  if(r.kind==='coin')rows=`<div class="row"><span>To</span><span>${esc(r.to)}${r.addr?`<br><small>${r.addr}</small>`:''}</span></div><div class="row"><span>Network</span><span>${r.net}</span></div><div class="row"><span>Fee</span><span>${r.fee}</span></div><div class="row"><span>From</span><span>${esc(a.name)}</span></div>`;
+  if(r.kind==='board')rows=`<div class="row"><span>New shares</span><span>1,000 registered</span></div><div class="row"><span>Signatures needed</span><span>2 of 3 directors</span></div><div class="row"><span>Signing as</span><span>${esc(a.name)}</span></div>`;
+  h=`${top(chName[S.ch])}<p>${esc(r.co||'Crypto payment')}</p><h2>${esc(r.title)}</h2><div class="rows g">${rows}</div>${c.map(x=>`<div class="chk${x[1]?'':' bad'}">${x[1]?'\u2713':'\u2715'} ${esc(x[0])}</div>`).join('')}${r.law?`<div class="law">${r.law}</div>`:'<div class="law"></div>'}${holdBtn(ok,'Hold to sign','VAULT will not sign this')}`;break}
+ case 'gm':{const done=r.items.every((_,i)=>S.votes[i]);h=`${top(chName[S.ch])}<p>${esc(r.co)}</p><h2>${esc(r.title)}</h2><div class="list">${r.items.map((t,i)=>`<p style="color:#eef1f4;margin:6px 0 4px;font-size:13.5px">${i+1}. ${esc(t)}</p><div class="vote">${['Yes','No','Abstain'].map(v=>`<button data-v="${i}" data-c="${v}" class="g${S.votes[i]===v?' on':''}" aria-pressed="${S.votes[i]===v}">${v}</button>`).join('')}</div>`).join('')}</div><div class="law">${r.law}</div>${holdBtn(done,'Hold to sign votes','Vote on every item')}`;break}
+ case 'qrout':h=`${top('QR, no cable')}<div class="ctr"><h2 style="font-size:20px">Signed. Show this to the app</h2><div id="qf">${qr(S.out+0)}</div><p id="fr">Part 1 of 4</p></div><button class="btn" data-a="sent">The app has it</button>`;break;
+ case 'tapout':h=`${top('NFC tap')}<div class="ctr"><div class="seal wait">)))</div><h2 style="font-size:19px">Hold on the phone again</h2><p id="pr">Sending the signature</p><div class="bar"><i id="bb"></i></div></div>`;break;
+ case 'signed':h=`${top('Signed')}<div class="ctr"><div class="seal">\u2713</div><h2>Signed and sealed</h2><p>${S.ch==='usb'?'Sent to your computer by USB.':S.ch==='nfc'?'Sent to the phone by NFC.':'Received by the app.'}</p>${S.pendingBoard?'<div class="sig"><i class="on">You</i><i>Director B</i><i>Director C</i></div><p>1 of 2 signatures. Waiting for another director.</p>':''}</div><button class="btn" data-a="home">Done</button>`;break;
+ case 'refused':h=`${top('Refused')}<div class="ctr"><div class="seal bad">\u2715</div><h2>Request refused</h2><p>Nothing was signed.</p></div><button class="btn" data-a="home">Done</button>`;break;
+ case 'executed':h=`${top('Board')}<div class="ctr"><div class="seal">\u2713</div><h2>Executed</h2><div class="sig"><i class="on">You</i><i class="on">Director B</i><i>Director C</i></div><p>2 of 2 signatures reached.</p><p style="color:#eef1f4">${esc(S.boardWhat||'')}</p></div><button class="btn" data-a="home">Done</button>`;break;
+ case 'log':h=`${top('Log')}<h2>Signed on this device</h2><div class="list">${S.log.length?S.log.slice().reverse().map(e=>`<div class="row"><span>${esc(e.t)}</span><span>${esc(e.what)}<br><small>${esc(e.ch)}</small></span></div>`).join(''):'<p>Nothing signed yet.</p>'}</div><div class="tiles"><button class="g" data-a="logqr">Export<small>As a QR code</small></button><button class="g" data-a="home">Back<small>Home</small></button></div>`;break;
+ case 'logqr':h=`${top('Log')}<div class="ctr"><h2 style="font-size:20px">Signed log</h2>${qr('log'+S.log.length)}<p>Scan to keep a copy. Each entry carries the device\u2019s signature.</p></div><button class="btn" data-a="log">Back</button>`;break;
+ case 'set':h=`${top('Settings')}<h2>Settings</h2><div class="rows g"><div class="row"><span>Anti-phishing word</span><span>${esc(S.word)}</span></div><div class="row"><span>Backup</span><span>3 shares, any 2</span></div><div class="row"><span>Decoy wallet</span><span>On</span></div><div class="row"><span>PIN pad</span><span>Reshuffles per digit</span></div><div class="row"><span>Wrong PIN limit</span><span>${MAX}, then erase</span></div><div class="row"><span>Accounts</span><span>${ACC.main.length}</span></div></div><p style="font-size:12.5px">Change the word from your computer. It shows at every start.</p><div class="hold-row" style="margin-top:auto"><button class="btn hold g danger" id="hold"><i id="hf"></i><b>Hold to erase this device</b></button><button class="btn ghost" data-a="home">Back</button></div>`;break;
+ case 'about':h=`${top('About')}<h2>VAULT</h2><div class="rows g"><div class="row"><span>Firmware</span><span>0.2.0, signed</span></div><div class="row"><span>Build</span><span>Reproducible<br><small>7c1e 04b9 \u2026 a94b</small></span></div><div class="row"><span>Main chip</span><span>RP2350, Pico 2</span></div><div class="row"><span>Secure chip</span><span>TROPIC01</span></div><div class="row"><span>Case</span><span>Closed, no tamper</span></div><div class="row"><span>Connections</span><span>USB, QR camera, NFC</span></div></div><button class="btn" data-a="home" style="margin-top:auto">Back</button>`;break;
+ }
+ scr.style.background=S.unlocked?`radial-gradient(130% 80% at 50% -8%,${a.glow},#000 72%)`:'#000';
+ scr.innerHTML=h;bindHold();HOOK.render&&HOOK.render(S)}
+function go(s){clear();if(s==='home')S.unlocked=true;S.scr=s;render()}
+function progress(steps,ms,done,label){let i=0;const tick=()=>{const bb=$('bb'),pr=$('pr');if(!bb){clear();return}i++;bb.style.width=Math.min(100,i/steps*100)+'%';if(pr&&label)pr.textContent=label(i);if(i>=steps){clear();later(done,250)}};every(tick,ms)}
+function boot(){S.unlocked=false;S.req=null;S.pendingBoard=false;go('boot');const st=['Checking firmware signature','Checking TROPIC01','Checking the camera and NFC tag','Checking the case switch'];let i=0;
+ every(()=>{const bt=$('bt'),bb=$('bb');if(!bt){clear();return}i++;bb.style.width=(i/st.length*100)+'%';if(i<st.length)bt.textContent=st[i];else{clear();later(()=>go(S.setup===false?'welcome':'genuine'),300)}},600)}
+function toPin(){S.unlocked=false;S.pin='';shuffle();go('pin')}
+function wipe(why){S.unlocked=false;S.why=why;S.pin='';go('wiped')}
+function makeShares(){const p=()=>Array.from({length:12},()=>WL[Math.floor(Math.random()*WL.length)]);S.shares=[p(),p(),p()];S.share=0}
+function quiz(){const s=Math.floor(Math.random()*3),i=Math.floor(Math.random()*12),right=S.shares[s][i];const opts=new Set([right]);while(opts.size<3)opts.add(WL[Math.floor(Math.random()*WL.length)]);S.quiz={s,i,right,opts:[...opts].sort()};go('quiz')}
+function digit(d){if(S.scr==='pin'&&S.wait>Date.now())return;buzz();S.pin+=d;shuffle();if(S.pin.length<6){render();return}
+ if(S.scr==='setpin'){S.pin1=S.pin;S.pin='';go('setpin2');return}
+ if(S.scr==='setpin2'){if(S.pin===S.pin1){S.PIN=S.pin;S.pin='';if(S.restoring){S.restoring=false;S.setup=true;S.wallet='main';S.acc=0;flash('Wallet restored. Your new PIN unlocks VAULT.');go('home')}else{makeShares();go('backup')}}else{S.pin='';S.pin1='';flash('The PINs did not match. Try again.');go('setpin')}return}
+ if(S.pin===S.PIN||S.pin===DECOY){S.wallet=S.pin===S.PIN?'main':'decoy';S.acc=0;S.fails=0;S.pin='';go('home');return}
+ S.fails++;S.pin='';if(S.fails>=MAX){wipe('Ten wrong PINs.');return}
+ S.wait=Date.now()+(S.fails<3?0:2**(S.fails-2)*1000);render();if(S.wait>Date.now())every(()=>{render();if(S.wait<=Date.now())clear()},500)}
+function receive(k){if(['off','wiped','boot','genuine','welcome','setpin','setpin2','backup','quiz','restore'].includes(S.scr)){flash('Finish starting VAULT first.');return}
+ if(S.scr==='pin'){flash('Unlock VAULT first.');return}
+ S.req=R[k];S.votes={};HOOK.flow&&HOOK.flow('request',S.ch);const show=()=>go(S.req.kind==='gm'?'gm':'review');
+ if(S.ch==='qr'){go('scanin');progress(4,450,show,i=>`Receiving part ${Math.min(i+1,4)} of 4`)}
+ else if(S.ch==='nfc'){go('tapin');progress(3,350,show)}
+ else show()}
+function finish(){const r=S.req,a=acct();const base=r.kind==='gm'?`Votes: ${r.items.map((_,i)=>S.votes[i]).join(', ')}`:r.kind==='tx'?`${r.n} ${r.tok||'shares'} to ${r.to}`:r.kind==='board'?'Issue 1,000 new shares':r.kind==='swap'?`Swap ${r.amt} ${r.unit} for ${r.min}+ ${r.getUnit}`:`${r.amt} ${r.unit} to ${r.to}`,multi=r.kind!=='gm'&&(r.kind==='board'||a.board),what=multi?base+', 1 of 2':base;S.boardWhat=base;
+ S.log.push({t:new Date().toLocaleString([], {day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}),what,ch:`${chName[S.ch]}, ${a.name}${S.wallet==='decoy'?', decoy':''}`});save('log',S.log.slice(-40));
+ S.pendingBoard=multi;S.out=what+Date.now();buzz();HOOK.flow&&HOOK.flow('answer',S.ch);
+ if(S.ch==='qr'){go('qrout');let f=0;every(()=>{const q=$('qf'),fr=$('fr');if(!q){clear();return}f=(f+1)%4;q.innerHTML=qr(S.out+f);fr.textContent=`Part ${f+1} of 4`},420)}
+ else if(S.ch==='nfc'){go('tapout');progress(3,350,()=>go('signed'))}
+ else go('signed')}
+function bindHold(){const b=$('hold');if(!b||b.disabled)return;const f=$('hf');let t0=0,raf=0;
+ const stop=()=>{cancelAnimationFrame(raf);t0=0;f.style.width='0'};
+ const tick=()=>{const p=Math.min(1,(performance.now()-t0)/2000);f.style.width=p*100+'%';if(p>=1){stop();if(S.scr==='set'){S.log=[];save('log',[]);wipe('You erased this device.')}else finish();return}raf=requestAnimationFrame(tick)};
+ const start=e=>{e.preventDefault();if(t0)return;t0=performance.now();buzz();raf=requestAnimationFrame(tick)};
+ b.addEventListener('pointerdown',start);for(const ev of['pointerup','pointerleave','pointercancel'])b.addEventListener(ev,stop);
+ b.addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat)start(e)});b.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter')stop()})}
+let ft;function flash(m){const n=$('vnote');n.textContent=m;n.style.color='var(--red)';clearTimeout(ft);ft=setTimeout(()=>{n.textContent=NOTE;n.style.color=''},2400)}
+scr.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||t.disabled)return;
+ if(t.dataset.d!==undefined){digit(t.dataset.d);return}
+ if(t.dataset.v!==undefined){S.votes[t.dataset.v]=t.dataset.c;buzz();render();return}
+ if(t.dataset.q!==undefined){if(t.dataset.q===S.quiz.right){S.setup=true;S.wallet='main';S.acc=0;buzz();flash('Setup done. Your new PIN unlocks VAULT.');go('home')}else{flash('Not that word. Check your share and try again.');quiz()}return}
+ if(t.dataset.acc!==undefined){S.acc=+t.dataset.acc;buzz();go('home');return}
+ if(t.dataset.grp){const o=S[t.dataset.grp],k=t.dataset.k,v=t.dataset.val;if(k==='asset'){o.asset=v;o.amt=AS[v].amts[1]??AS[v].amts[0];if(o.to!==undefined)o.to=TO[v][0][0]}else o[k]=k==='amt'?+v:v;render();return}
+ const a=t.dataset.a,list=ACC[S.wallet],ac=acct();
+ if(a==='menu'){go('menu');return}if(a==='lockdev'){toPin();return}
+ if(a==='send'){const k=assets(ac)[0];if(!k){flash('This account holds nothing to send.');return}S.f={asset:k,amt:AS[k].amts[0],to:TO[k][0][0]};go('send');return}
+ if(a==='swap'){const k=['eth','chf'].find(x=>ac[x]>0);if(!k){flash('Nothing to swap in this account.');return}S.w={asset:k,amt:AS[k].amts[0]};go('swap');return}
+ if(a==='sendrev'){const f=S.f,addr=TO[f.asset].find(x=>x[0]===f.to)[1];S.votes={};S.req=f.asset==='shares'?{kind:'tx',title:`Transfer ${f.amt} ${ac.tok||'shares'}`,co:ac.co||'Muster Immobilien AG',n:f.amt,tok:ac.tok,to:f.to,addr,app:f.to,law:'Transfer of ledger-based securities, art. 973d\u2013973f CO'}:{kind:'coin',title:`Send ${f.amt} ${AS[f.asset].u==='CHF'?'test CHF':AS[f.asset].u}`,asset:f.asset,amt:f.amt,unit:AS[f.asset].u,to:f.to,addr,fee:f.asset==='btc'?'0.00002 BTC':'about 0.0003 ETH',net:f.asset==='btc'?'Bitcoin testnet':'Sepolia'};go('review');return}
+ if(a==='swaprev'){const w=S.w,eth=w.asset==='eth',get=eth?w.amt*RATE:w.amt/RATE,gu=eth?'CHF':'ETH';S.req={kind:'swap',co:'Swap',title:`Swap ${w.amt} ${AS[w.asset].u}`,asset:w.asset,amt:w.amt,unit:AS[w.asset].u,getUnit:gu,min:fmt(get*.995,gu)};go('review');return}
+ if(a==='topin')toPin();else if(a==='del'){S.pin=S.pin.slice(0,-1);shuffle();render()}else if(a==='clr'){S.pin='';shuffle();render()}
+ else if(a==='refuse'){buzz();HOOK.flow&&HOOK.flow('refused',S.ch);go('refused')}else if(a==='home')go('home');
+ else if(a==='prev'){S.acc=(S.acc-1+list.length)%list.length;render()}else if(a==='next'){S.acc=(S.acc+1)%list.length;render()}
+ else if(a==='create'){S.pin='';shuffle();go('setpin')}else if(a==='restore')go('restore');else if(a==='restored'){S.restoring=true;S.pin='';shuffle();go('setpin')}
+ else if(a==='nextshare'){if(S.share<2){S.share++;render()}else quiz()}
+ else if(a==='fresh')startFresh();else if(a==='sent'){go('signed')}
+ else if(['log','set','about','recv','logqr'].includes(a))go(a)});
+function startFresh(){S.setup=false;S.log=[];save('log',[]);S.fails=0;boot()}
+$('power').addEventListener('click',()=>{S.fails=0;if(S.scr==='wiped')S.setup=false;boot()});
+$('fresh').addEventListener('click',startFresh);
+$('lock').addEventListener('click',()=>{if(['off','wiped','boot','welcome','setpin','setpin2','backup','quiz','restore'].includes(S.scr)){flash('Nothing to lock yet.');return}toPin()});
+$('tamper').addEventListener('click',()=>{buzz();HOOK.tamper&&HOOK.tamper();wipe('The case was opened. The tamper switch erased the secure chip.')});
+$('cosign').addEventListener('click',()=>{if(!S.pendingBoard){flash('Sign the board decision on VAULT first.');return}S.pendingBoard=false;S.log.push({t:new Date().toLocaleString([], {day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}),what:S.boardWhat+', 2 of 2',ch:'Director B co-signed'});save('log',S.log.slice(-40));buzz();go('executed')});
+document.querySelectorAll('[data-req]').forEach(b=>b.addEventListener('click',()=>receive(b.dataset.req)));
+$('chan').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.ch=b.dataset.ch;document.querySelectorAll('#chan button').forEach(x=>x.setAttribute('aria-pressed',x===b));if(S.scr==='home')render()});
+$('word').addEventListener('input',e=>{S.word=e.target.value.trim()||'Edelweiss';save('word',S.word);if(['genuine','set'].includes(S.scr))render()});
+boot();
+}
+
+
+/* ------------------------------------------------------------------ 3D model: the CAD parts, exported as GLB, read by a small parser */
+
+const PARTS = ['shell', 'lid', 'screen', 'tropic', 'tamper', 'pico', 'camera', 'nfc'];
+const ON_LID = new Set(['lid', 'pico', 'camera', 'nfc']);
+// centres in CAD millimetres (x, y, z), case closed; z up, screen facing +z, USB end at -y
+const LABELS = {
+  screen:[0, 12, 15.5, 'Screen', 'ILI9341, 240 \u00d7 320'],
+  tropic:[-10, -1, 6.5, 'TROPIC01', 'secure chip'],
+  tamper:[21.5, 20, 6.3, 'Case switch', 'erases on opening'],
+  pico:[8.7, -18.4, 4.5, 'Pico 2', 'RP2350'],
+  camera:[-14.1, -25.1, 6.5, 'Camera', 'HM01B0, QR codes'],
+  nfc:[0, 22.7, 4.3, 'NFC tag', 'ST25DV64KC'],
+};
+
+async function glb(T, url){
+  const buf = await (await fetch(url)).arrayBuffer(), dv = new DataView(buf);
+  if (dv.getUint32(0, true) !== 0x46546C67) throw new Error('not a GLB: ' + url);
+  const jl = dv.getUint32(12, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, jl)));
+  const bin = 20 + jl + 8;
+  const read = i => { const a = J.accessors[i], v = J.bufferViews[a.bufferView], off = bin + (v.byteOffset || 0) + (a.byteOffset || 0);
+    const n = a.count * {SCALAR:1, VEC3:3}[a.type];
+    return a.componentType === 5126 ? new Float32Array(buf.slice(off, off + n * 4)) : a.componentType === 5125 ? new Uint32Array(buf.slice(off, off + n * 4)) : new Uint16Array(buf.slice(off, off + n * 2)); };
+  const Box = new T.BoxGeometry(1, 1, 1), Geo = Object.getPrototypeOf(T.BoxGeometry), Attr = Object.getPrototypeOf(Box.attributes.position.constructor);
+  Box.dispose();
+  const group = new T.Group();
+  for (const m of J.meshes){
+    const prims = m.primitives, g = new Geo();
+    g.setAttribute('position', new Attr(read(prims[0].attributes.POSITION), 3));
+    g.setAttribute('normal', new Attr(read(prims[0].attributes.NORMAL), 3));
+    const parts = prims.map(p => read(p.indices)), total = parts.reduce((s, a) => s + a.length, 0), idx = new Uint32Array(total);
+    let o = 0; parts.forEach((a, i) => { idx.set(a, o); g.addGroup(o, a.length, i); o += a.length; });
+    g.setIndex(new Attr(idx, 1));
+    const mats = prims.map(p => { const M = J.materials[p.material], pb = M.pbrMetallicRoughness || {};
+      const color = /^#[0-9a-f]{6}$/i.test(M.name || '') ? new T.Color(M.name) : new T.Color().setRGB(...pb.baseColorFactor.slice(0, 3));
+      return new T.MeshStandardMaterial({color, metalness: pb.metallicFactor ? .55 : 0, roughness: pb.metallicFactor ? .35 : .62}); });
+    group.add(new T.Mesh(g, mats));
+  }
+  return group;
+}
+
+async function build3D(canvas){
+  const T = await import('../aegis/three.min.js');
+  const renderer = new T.WebGLRenderer({canvas, antialias:true, powerPreference:'low-power'});
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+  renderer.setClearColor(0xffffff, 1);
+  renderer.outputColorSpace = T.SRGBColorSpace;
+  const scene = new T.Scene();
+  const camera = new T.PerspectiveCamera(30, 1, 1, 2000);
+  const HOME = {pos:new T.Vector3(132, 158, 182), target:new T.Vector3(0, 12, 2)};
+  camera.position.copy(HOME.pos);
+  const controls = new T.OrbitControls(camera, canvas);
+  controls.target.copy(HOME.target); controls.minDistance = 70; controls.maxDistance = 600; controls.enableDamping = false;
+  scene.add(new T.HemisphereLight(0xffffff, 0xd4d4d4, 1.6));
+  const sun = new T.DirectionalLight(0xffffff, 1.6); sun.position.set(80, 200, 120); scene.add(sun);
+  const fill = new T.DirectionalLight(0xffffff, .6); fill.position.set(-120, -60, -80); scene.add(fill);
+
+  // the model, in CAD coordinates: z up becomes y up
+  const cad = new T.Group(); cad.rotation.x = -Math.PI / 2; scene.add(cad);
+  const top = new T.Group(), bottom = new T.Group(); cad.add(top, bottom);
+  const meshes = {};
+  const loaded = await Promise.all(PARTS.map(p => glb(T, `models/${p}.glb`)));
+  PARTS.forEach((p, i) => { meshes[p] = loaded[i]; (ON_LID.has(p) ? bottom : top).add(loaded[i]); });
+
+  // the live screen, under the glass
+  const lcdTex = new T.CanvasTexture(LCD); lcdTex.colorSpace = T.SRGBColorSpace; lcdTex.anisotropy = 8;
+  const lcd = new T.Mesh(new T.PlaneGeometry(43.2, 57.6), new T.MeshBasicMaterial({map:lcdTex, toneMapped:false}));
+  lcd.position.set(0, -2.7, 13.95); top.add(lcd);
+
+  // a soft shadow on the desk
+  const shadowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const q = c.getContext('2d');
+    const g = q.createRadialGradient(64, 64, 8, 64, 64, 64); g.addColorStop(0, 'rgba(0,0,0,.16)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    q.fillStyle = g; q.fillRect(0, 0, 128, 128); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; })();
+  const shadow = new T.Mesh(new T.PlaneGeometry(110, 150), new T.MeshBasicMaterial({map:shadowTex, transparent:true, depthWrite:false}));
+  shadow.rotation.x = -Math.PI / 2; shadow.position.y = -.2; scene.add(shadow);
+
+  // labels
+  const bubs = $('#bubs'), BUB = {};
+  for (const [k, [, , , t, s]] of Object.entries(LABELS)){
+    const b = document.createElement('div'); b.className = 'bub'; b.innerHTML = `<b>${t}</b><span>${s}</span>`;
+    b.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') showPart(k); });
+    b.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') showPart(null); });
+    b.addEventListener('click', () => showPart(partHover === k ? null : k));
+    bubs.appendChild(b); BUB[k] = b;
+  }
+  const v = new T.Vector3();
+  function placeBubbles(){
+    const r = canvas.getBoundingClientRect();
+    for (const [k, [x, y, z]] of Object.entries(LABELS)){
+      const inside = k !== 'screen';
+      BUB[k].hidden = inside && openK < .5;
+      if (BUB[k].hidden) continue;
+      v.set(x, y, z); (ON_LID.has(k) ? bottom : top).localToWorld(v); v.project(camera);
+      BUB[k].hidden = v.z > 1;
+      BUB[k].style.left = ((v.x + 1) / 2 * r.width) + 'px'; BUB[k].style.top = ((1 - v.y) / 2 * r.height) + 'px';
+    }
+  }
+
+  // opening: the case and the screen lift off the lid
+  let openK = 0, openTo = 0, anim = null;
+  const LIFT = 42;
+  function setOpen(o){
+    openTo = o ? 1 : 0;
+    $('#cclosed').setAttribute('aria-pressed', String(!o)); $('#copen').setAttribute('aria-pressed', String(!!o));
+    if (reduced){ openK = openTo; apply(); render(); return; }
+    anim = {from: openK, t0: performance.now(), dur: 700}; render();
+  }
+  function apply(){ const e = openK * openK * (3 - 2 * openK); top.position.z = e * LIFT; }
+
+  // pulses for the flow: a dot travels into the device by the chosen channel
+  const ENTRY = {usb:[[8.7, -110, 4], [8.7, -46, 4]], qr:[[-14.4, -30, -70], [-14.4, -30, 0]], nfc:[[0, 22, -70], [0, 22, 0]]};
+  const pulseMat = new T.MeshBasicMaterial({color:0xffcc00}), pulseGeo = new T.SphereGeometry(2.2, 14, 10);
+  let pulses = [], pending = false;
+  function render(){ if (!pending){ pending = true; requestAnimationFrame(frame); } }
+  function frame(t){
+    pending = false;
+    if (anim){ const k = Math.min(1, (t - anim.t0) / anim.dur); openK = anim.from + (openTo - anim.from) * k; apply(); if (k >= 1) anim = null; }
+    pulses = pulses.filter(p => { const k = (t - p.t0) / p.dur;
+      if (k >= 1){ cad.remove(p.mesh); return false; }
+      p.mesh.visible = k >= 0; if (k >= 0) p.mesh.position.lerpVectors(p.a, p.b, p.rev ? 1 - k : k); return true; });
+    renderer.render(scene, camera);
+    placeBubbles();
+    if (anim || pulses.length) render();
+  }
+  controls.addEventListener('change', render);
+  let moved = false;
+  controls.addEventListener('start', () => { moved = true; });
+  const fit = () => {
+    const k = camera.aspect < 1.2 ? Math.min(1.9, Math.pow(1.2 / camera.aspect, .7)) : 1;
+    camera.position.copy(HOME.pos).sub(HOME.target).multiplyScalar(k).add(HOME.target); controls.target.copy(HOME.target); controls.update();
+  };
+  function resize(){
+    const r = canvas.getBoundingClientRect(); if (!r.width) return;
+    renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height; camera.updateProjectionMatrix();
+    if (!moved) fit();
+    render();
+  }
+  new ResizeObserver(resize).observe(canvas);
+
+  // pointing at a part shows what it does
+  const ray = new T.Raycaster(), ndc = new T.Vector2();
+  const owner = o => { while (o){ for (const [k, g] of Object.entries(meshes)) if (g === o) return k; o = o.parent; } return null; };
+  const pick = e => { const r = canvas.getBoundingClientRect();
+    ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera);
+    const h = ray.intersectObjects([...Object.values(meshes), lcd], true)[0]; if (!h) return null;
+    const k = h.object === lcd ? 'screen' : owner(h.object); return k === 'shell' || k === 'lid' ? 'case' : k; };
+  let down = null;
+  canvas.addEventListener('pointerdown', e => { down = {x:e.clientX, y:e.clientY}; });
+  canvas.addEventListener('pointerup', e => { if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 6){ const k = pick(e); showPart(k === partHover ? null : k); } down = null; });
+  canvas.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || e.buttons) return; const k = pick(e); canvas.style.cursor = k ? 'pointer' : '';
+    if (k !== partHover) showPart(k); });
+  canvas.addEventListener('pointerleave', () => { if (partHover) showPart(null); });
+
+  $('#cclosed').addEventListener('click', () => setOpen(false));
+  $('#copen').addEventListener('click', () => setOpen(true));
+  if (location.search.includes('test')) window.__vaultTest = {T, meshes, top, bottom, setOpen};
+  resize(); render();
+  return {
+    screen(){ lcdTex.needsUpdate = true; render(); },
+    part(k){ for (const [n, b] of Object.entries(BUB)) b.classList.toggle('on', n === k); },
+    open(o){ setOpen(o); },
+    resize,
+    flow(step, ch){
+      if (reduced || (step !== 'request' && step !== 'answer')) return;
+      const [a, b] = ENTRY[ch] || ENTRY.usb, now = performance.now();
+      for (let i = 0; i < 3; i++){ const mesh = new T.Mesh(pulseGeo, pulseMat); mesh.visible = false; cad.add(mesh);
+        pulses.push({mesh, a:new T.Vector3(...a), b:new T.Vector3(...b), rev: step === 'answer', t0: now + i * 150, dur: 800}); }
+      render();
+    },
+  };
+}
+
+/* ------------------------------------------------------------------ start */
+
+const stage = $('#stage'), v3b = $('#v3'), v2b = $('#v2'), vfb = $('#vf');
+function webgl(){ try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; } }
+function setView(v){
+  current = v;
+  stage.classList.toggle('v2', v === '2d'); stage.classList.toggle('vf', v === 'flow');
+  v3b.setAttribute('aria-pressed', String(v === '3d')); v2b.setAttribute('aria-pressed', String(v === '2d')); vfb.setAttribute('aria-pressed', String(v === 'flow'));
+  $('#casebar').hidden = v !== '3d';
+  if (v === '3d') view3 && view3.resize();
+  refresh();
+}
+v2b.addEventListener('click', () => setView('2d'));
+v3b.addEventListener('click', () => setView('3d'));
+vfb.addEventListener('click', () => setView('flow'));
+
+view2 = build2D($('#sch'));
+viewF = buildFlow($('#flw'));
+mirror(); viewF.screen();
+if (webgl()){
+  build3D($('#gl')).then(v => { view3 = v; $('#loading').remove(); mirror(); v.screen(); refresh(); })
+    .catch(err => { console.error(err); $('#loading').remove(); v3b.disabled = true; v3b.title = 'The 3D model could not load'; setView('flow'); });
+} else {
+  $('#loading').remove(); v3b.disabled = true; v3b.title = '3D needs WebGL, which this browser does not offer';
+  setView('flow');
+}
+refresh();
+
+</script>
+</body>
+</html>
